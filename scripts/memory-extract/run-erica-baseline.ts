@@ -126,6 +126,8 @@ async function main() {
     promptVersion: "erica-compact.ts@createCompactDraft",
     createdAt: new Date().toISOString(),
     params,
+    // Erica는 category·evidence를 내지 않는다. 채점기는 이 필드를 점수에서 뺀다.
+    unscoredFields: ["evidence", "category"],
     notes: [
       "프롬프트: Erica compact.ts createCompactDraft 원문, extractCandidates=true, 기존 핵심 사실·직전 요약 없음",
       "후처리: Erica normalizeCandidate·5개 상한·inspectMemory·resolveMemoryCandidateOwner·다인원 무주 후보 제외를 그대로 적용",
