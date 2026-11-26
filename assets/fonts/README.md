@@ -2,16 +2,13 @@
 
 Lean 웹 도구의 기본 글꼴. 2026-11-26 결정.
 
+- 파일: `onglyph-corncorn.woff2` (seori.info에서 쓰는 것과 같은 파일, https://seori.info/assets/font/onglyph-corncorn.woff2)
 - 배포처: 산돌구름 무료 글꼴 "Ownglyph corncorn" — https://www.sandollcloud.com/free-font/21592/Ownglyph-corncorn
   (원 배포: 온글잎 https://www.ownglyph.com , 저작권 (주)보이저엑스)
-- 라이선스 요약(배포처 표 기준): 웹사이트·임베딩(웹사이트·프로그램 서버 내 폰트 탑재)·인쇄·영상·BI/CI 사용 가능.
-  **글꼴 파일 자체의 재배포는 명시돼 있지 않아서 이 저장소에는 파일을 넣지 않는다** (`.gitignore`).
+- 라이선스: 웹사이트·임베딩·인쇄·영상·BI/CI 사용 가능. 글꼴 파일 재배포는 배포처 표에 명시가 없어서
+  **2026-11-26 고마리가 저작권자에게 배포 허락을 받았다.** 이 허락을 근거로 저장소에 파일을 넣는다.
 
 ## 쓰는 법
 
-1. 위 배포처에서 TTF를 내려받는다.
-2. 파일을 이 폴더(`assets/fonts/`)에 넣는다. 파일 이름에 `corncorn`이 들어 있으면 그 파일을 우선 쓴다.
-3. 검토 앱을 다시 켠다. 서버 시작 메시지에 `글꼴: <파일 이름>`이 보이면 된다.
-
-Mac에 이미 설치돼 있으면(산돌구름 앱 활성화 포함) 파일 없이도 그 글꼴을 쓴다.
-둘 다 없으면 시스템 글꼴로 보인다.
+검토 서버(`scripts/memory-extract/review-server.ts`)가 이 폴더의 글꼴 파일을 `/assets/fonts/brand`로 내준다.
+파일 이름에 `corncorn`이 들어간 파일을 우선 쓴다. Mac에 글꼴이 설치돼 있으면 그쪽을 먼저 쓴다.

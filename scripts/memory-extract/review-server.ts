@@ -15,8 +15,8 @@ const page = path.join(here, "review-app.html");
 const labeling = path.resolve(here, "../../src/modules/memory-extract/LABELING.md");
 const brandDir = path.resolve(here, "../../assets/brand");
 const BRAND_TYPES: Record<string, string> = { ".png": "image/png", ".svg": "image/svg+xml" };
-// seori.info와 같은 글꼴(온글잎 콘콘체). 라이선스상 파일 재배포가 불분명해 git에 넣지 않고,
-// 각자 assets/fonts/ 에 내려받아 둔 파일을 내준다. 없으면 화면은 시스템 글꼴로 보인다.
+// seori.info와 같은 글꼴(온글잎 콘콘체). 파일은 assets/fonts/ 에 있다 (배포 허락: assets/fonts/README.md).
+// 파일이 없으면 화면은 시스템 글꼴로 보인다.
 const fontDir = path.resolve(here, "../../assets/fonts");
 const FONT_TYPES: Record<string, string> = { ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf" };
 function findBrandFont(): string | null {

@@ -20,6 +20,3 @@ data/runs/
 # Obsidian vault 로컬 상태
 .obsidian/
 
-# 글꼴 파일 (라이선스상 재배포 불분명 → 각자 내려받음, assets/fonts/README.md)
-assets/fonts/*
-!assets/fonts/README.md
