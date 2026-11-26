@@ -1,14 +1,16 @@
 // 골든셋 검토용 로컬 웹 앱. 실제 대화가 들어 있으니 localhost에서만 연다.
 // 사용: pnpm review-app:memory-extract  →  http://localhost:4173
+//      GOLDEN_DIR=/path/to/data/golden/memory-extract pnpm review-app:memory-extract
 import { createServer } from "node:http";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadGoldenDir, validateGoldenCase } from "../../src/modules/memory-extract/golden.ts";
 import type { GoldenCase } from "../../src/modules/memory-extract/types.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const dir = path.resolve(here, "../../data/golden/memory-extract");
+// 다른 체크아웃(worktree 등)에서 띄울 때는 GOLDEN_DIR로 골든셋 폴더를 직접 가리킬 수 있다.
+const dir = path.resolve(process.env.GOLDEN_DIR ?? path.join(here, "../../data/golden/memory-extract"));
 const page = path.join(here, "review-app.html");
 const labeling = path.resolve(here, "../../src/modules/memory-extract/LABELING.md");
 const PORT = Number(process.env.PORT ?? 4173);
@@ -34,6 +36,9 @@ createServer(async (req, res) => {
       return send(res, 200, readFileSync(labeling, "utf8"), "text/markdown");
     }
     if (req.method === "GET" && url.pathname === "/api/cases") {
+      if (!existsSync(dir)) {
+        return send(res, 500, { error: `골든셋 폴더가 없음: ${dir} (data 폴더나 심볼릭 링크 위치를 확인)` });
+      }
       return send(res, 200, loadGoldenDir(dir).map(({ file, golden }) => ({ file, golden })));
     }
     const m = url.pathname.match(/^\/api\/cases\/(me-\d{3})$/);
@@ -56,8 +61,10 @@ createServer(async (req, res) => {
     }
     send(res, 404, { error: "not found" });
   } catch (err) {
+    console.error(`[${req.method} ${req.url}]`, err);
     send(res, 500, { error: String(err) });
   }
 }).listen(PORT, "127.0.0.1", () => {
   console.log(`골든셋 검토: http://localhost:${PORT}`);
+  console.log(existsSync(dir) ? `골든셋 폴더: ${dir}` : `⚠ 골든셋 폴더가 없음: ${dir}`);
 });

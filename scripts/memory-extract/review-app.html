@@ -645,13 +645,29 @@ function renderMd(src) {
   return out;
 }
 
+// ---------- 오류 표시 (조용히 멈추지 않게) ----------
+function fatal(msg) {
+  $("progressText").textContent = "오류";
+  $("convo").replaceChildren(
+    h("p", { class: "status bad" }, msg),
+    h("p", { class: "small muted" }, "서버를 띄운 터미널의 로그도 확인해 주세요. 고친 뒤 새로고침하면 됩니다.")
+  );
+}
+window.addEventListener("error", (e) => status(`화면 오류: ${e.message}`, "bad", true));
+window.addEventListener("unhandledrejection", (e) => status(`화면 오류: ${e.reason?.message || e.reason}`, "bad", true));
+
 // ---------- 시작 ----------
 (async function init() {
   try {
     const res = await fetch("/api/cases");
-    S.cases = await res.json();
+    const body = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(body?.error || `서버 응답 ${res.status}`);
+    if (!Array.isArray(body)) throw new Error("서버 응답 형식이 배열이 아님");
+    const broken = body.filter((c) => !c?.golden?.input?.messages || !Array.isArray(c.golden.expected) || !Array.isArray(c.golden.mustNot));
+    if (broken.length) throw new Error(`형식이 맞지 않는 파일: ${broken.map((c) => c?.file ?? "?").join(", ")}`);
+    S.cases = body;
   } catch (err) {
-    $("convo").replaceChildren(h("p", { class: "status bad" }, `골든셋을 불러오지 못했습니다: ${err}`));
+    fatal(`골든셋을 불러오지 못했습니다. ${err.message || err}`);
     return;
   }
   renderList();
