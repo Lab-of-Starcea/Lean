@@ -11,7 +11,7 @@
 /* ---------- 시스템 색 (macOS semantic colors 근사값) ---------- */
 :root {
   color-scheme: light dark;
-  accent-color: #2468c0;
+  accent-color: #4aa3ec;
   --label: rgba(0, 0, 0, .85);
   --label-2: rgba(0, 0, 0, .5);
   --label-3: rgba(0, 0, 0, .26);
@@ -23,9 +23,21 @@
   --blue-deep: #1f5fb5; --blue: #2468c0; --blue-mid: #2a72cc; --blue-sky: #6bbbf8; --blue-pale: #a2d0ef; --blush: #f2c4c4;
   --blue-strong: linear-gradient(135deg, var(--blue-deep), var(--blue) 50%, var(--blue-mid));
   --blue-full: linear-gradient(90deg, var(--blue-deep), #3b8fe5 40%, var(--blue-sky) 75%, var(--blue-pale) 94%, var(--blush));
-  --accent: #2468c0;
-  --accent-text: #2468c0;
-  --selection: var(--blue-strong);
+  /* 라이트 모드: 하늘색 채움 + 남색 글자 (진한 파랑 채움은 무거워 보여서 다크 모드에서만 쓴다) */
+  --navy: #0d3a6e;
+  --progress: linear-gradient(90deg, #4aa3ec, var(--blue-sky) 45%, var(--blue-pale) 88%, var(--blush));
+  --sky-fill: linear-gradient(135deg, #a8d5f8, #8ec9f7);
+  --sky-soft: linear-gradient(135deg, #d6ebfc, #c4e2fb);
+  --sky-button: linear-gradient(135deg, #8ec9f7, #6bbbf8);
+  --accent: #6bbbf8;
+  --accent-text: #2a74c9;
+  --selection: var(--sky-fill);
+  --on-selection: var(--navy);
+  --on-selection-2: rgba(13, 58, 110, .7);
+  --btn-default: var(--sky-button);
+  --on-btn-default: var(--navy);
+  --on-bubble-me: var(--navy);
+  --bubble-me-mark: rgba(255, 255, 255, .7);
   --red: #ff3b30; --orange: #ff9500; --green: #28cd41;
   --toolbar: #f6f6f6;
   --sidebar: rgba(232, 232, 235, .92);
@@ -33,7 +45,7 @@
   --inspector: #f5f5f7;
   --group: #ffffff;
   --bubble: #e9e9eb;
-  --bubble-me: var(--blue-strong);
+  --bubble-me: var(--sky-soft);
   --control: #ffffff;
   --control-border: rgba(0, 0, 0, .12);
   --shadow: 0 .5px 1px rgba(0, 0, 0, .12);
@@ -49,6 +61,15 @@
     --fill-2: rgba(255, 255, 255, .1);
     --accent: #6bbbf8;
     --accent-text: #6bbbf8;
+    --progress: var(--blue-full);
+    --selection: var(--blue-strong);
+    --on-selection: #fff;
+    --on-selection-2: rgba(255, 255, 255, .8);
+    --btn-default: var(--blue-strong);
+    --on-btn-default: #fff;
+    --bubble-me: var(--blue-strong);
+    --on-bubble-me: #fff;
+    --bubble-me-mark: rgba(255, 255, 255, .35);
     --red: #ff453a; --orange: #ff9f0a; --green: #32d74b;
     --toolbar: #2c2c2e;
     --sidebar: rgba(40, 40, 42, .94);
@@ -88,7 +109,7 @@ svg.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor;
   box-shadow: var(--shadow); cursor: default; white-space: nowrap; font-size: 13px;
 }
 .btn:active { filter: brightness(.95); }
-.btn.default { background: var(--blue-strong); color: #fff; border-color: transparent; }
+.btn.default { background: var(--btn-default); color: var(--on-btn-default); border-color: transparent; }
 .btn:disabled { opacity: .4; }
 .icon-btn {
   display: inline-grid; place-items: center; width: 26px; height: 24px; border: 0; border-radius: 6px;
@@ -142,11 +163,11 @@ svg.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor;
 .sidebar li .state { width: 14px; display: grid; place-items: center; color: var(--label-3); }
 .sidebar li .state.done { color: var(--green); }
 .sidebar li .state.dirty::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
-.sidebar li.sel { background: var(--selection); color: #fff; }
-.sidebar li.sel .count, .sidebar li.sel .state { color: rgba(255, 255, 255, .8); }
+.sidebar li.sel { background: var(--selection); color: var(--on-selection); }
+.sidebar li.sel .count, .sidebar li.sel .state { color: var(--on-selection-2); }
 .progress { padding: 0 18px 4px; }
 .progress .track { height: 4px; border-radius: 2px; background: var(--fill-2); overflow: hidden; }
-.progress .track i { display: block; height: 100%; background: var(--blue-full); background-size: 100cqw 100%; }
+.progress .track i { display: block; height: 100%; background: var(--progress); background-size: 100cqw 100%; }
 .progress .track { container-type: inline-size; }
 
 /* 콘텐츠 (대화) */
@@ -165,10 +186,10 @@ svg.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor;
 }
 .mrow.me { align-items: flex-end; }
 .mrow.me .who { margin: 8px 12px 2px 0; }
-.mrow.me .bubble { background: var(--bubble-me); color: #fff; }
+.mrow.me .bubble { background: var(--bubble-me); color: var(--on-bubble-me); }
 .mrow.dim { opacity: .28; }
 .mrow mark { background: var(--highlight); color: inherit; border-radius: 3px; padding: 0 1px; }
-.mrow.me mark { background: rgba(255, 255, 255, .35); }
+.mrow.me mark { background: var(--bubble-me-mark); }
 
 /* 인스펙터 */
 .inspector { background: var(--inspector); border-left: .5px solid var(--separator); overflow: auto; padding: 14px 14px 30px; }
