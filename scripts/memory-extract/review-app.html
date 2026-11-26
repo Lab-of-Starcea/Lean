@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>골든셋 검토 · 기억 추출</title>
+<!-- 실제 대화가 들어 있으므로 외부 리소스를 하나도 불러오지 않는다. -->
+<style>
+:root {
+  --bg: #f6f6f4; --panel: #ffffff; --line: #e2e1dc; --text: #1f1f1c; --muted: #6d6c66;
+  --accent: #2f6fdb; --accent-soft: #e6eefc; --ok: #1f8a4c; --ok-soft: #e3f4ea;
+  --warn: #a86100; --warn-soft: #fdf1df; --bad: #c0392b; --bad-soft: #fbe7e4;
+  --bot: #f1ecfb; --bot-line: #cfc2ee; --hl: #fff3b0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615; --panel: #1f1f1d; --line: #33332f; --text: #ecebe6; --muted: #9a9990;
+    --accent: #6c9cf0; --accent-soft: #1e2a42; --ok: #4cc27f; --ok-soft: #173023;
+    --warn: #e5a24a; --warn-soft: #3a2a12; --bad: #ef7b6c; --bad-soft: #3d1e1a;
+    --bot: #27223a; --bot-line: #4b4070; --hl: #4a4220;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { white-space: nowrap; cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 4px 10px; }
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+button.ghost { border-color: transparent; background: transparent; color: var(--muted); padding: 2px 6px; }
+button.ghost:hover { color: var(--text); border-color: var(--line); }
+button:disabled { opacity: .45; cursor: default; }
+input, select, textarea { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+textarea { width: 100%; resize: vertical; }
+kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--muted); }
+
+.app { display: grid; grid-template-columns: 230px minmax(0, 1fr) 460px; grid-template-rows: auto minmax(0, 1fr); height: 100vh; }
+header { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { font-size: 15px; margin: 0; white-space: nowrap; }
+.progress { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bar { flex: 1; max-width: 320px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--ok); }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+
+/* 목록 */
+nav { border-right: 1px solid var(--line); overflow: auto; background: var(--panel); }
+.filters { display: flex; gap: 4px; padding: 8px; position: sticky; top: 0; background: var(--panel); border-bottom: 1px solid var(--line); }
+.filters button { flex: 1; font-size: 12px; padding: 3px 4px; }
+.filters button.on { background: var(--accent-soft); border-color: var(--accent); }
+nav ul { list-style: none; margin: 0; padding: 4px; }
+nav li { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+nav li:hover { background: var(--bg); }
+nav li.cur { background: var(--accent-soft); }
+nav li .id { font: 13px ui-monospace, monospace; }
+nav li .meta { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--line); border: 1px solid var(--muted); }
+.dot.human { background: var(--ok); border-color: var(--ok); }
+.dot.dirty { background: var(--warn); border-color: var(--warn); }
+
+/* 대화 */
+main { overflow: auto; padding: 12px 20px 40px; }
+.casehead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 8px; }
+.casehead h2 { margin: 0; font-size: 17px; }
+.speakers { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.chip { font-size: 12px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
+.daysep { margin: 14px 0 6px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.daysep::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.gap { margin: 8px 0; font-size: 11px; color: var(--warn); text-align: center; }
+.msg { display: grid; grid-template-columns: 30px 44px minmax(0, 1fr); gap: 8px; padding: 5px 8px; border-radius: 6px; border: 1px solid transparent; }
+.msg:hover { border-color: var(--line); }
+.msg .n { font: 11px ui-monospace, monospace; color: var(--muted); text-align: right; padding-top: 2px; }
+.msg .t { font: 11px ui-monospace, monospace; color: var(--muted); padding-top: 2px; }
+.msg .who { font-weight: 600; font-size: 13px; }
+.msg .who .key { font-weight: 400; font-size: 11px; color: var(--muted); margin-left: 6px; }
+.msg .body { white-space: pre-wrap; word-break: break-word; }
+.msg.bot { background: var(--bot); border-color: var(--bot-line); }
+.msg.flash { background: var(--hl); }
+mark { background: var(--hl); color: inherit; padding: 0 1px; border-radius: 2px; }
+.findbar { display: flex; gap: 6px; align-items: center; position: sticky; top: -12px; z-index: 2; background: var(--bg); padding: 6px 0; margin: -6px 0 6px; }
+.findbar input { flex: 1; max-width: 280px; }
+
+/* 편집 */
+aside { border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+.editor { flex: 1; overflow: auto; padding: 12px 14px 20px; }
+.section { margin-bottom: 18px; }
+.section h3 { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 0 0 6px; }
+.section h3 .count { font-weight: 400; color: var(--muted); }
+.section h3 button { margin-left: auto; font-size: 12px; }
+.item { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 8px; background: var(--bg); }
+.item.err { border-color: var(--bad); }
+.item .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.item .row select.subj { flex: 1; min-width: 0; }
+.item .row select.imp { width: 52px; }
+.item textarea { min-height: 52px; }
+.item .msgs { font-size: 11px; color: var(--bad); margin-top: 4px; }
+.item .msgs.w { color: var(--warn); }
+.mn { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 6px; }
+.mn textarea { min-height: 34px; }
+.hint { border: 1px dashed var(--line); border-radius: 8px; padding: 6px 8px; margin-bottom: 6px; font-size: 13px; }
+.hint .hm { font-size: 11px; color: var(--muted); }
+.hint .acts { display: flex; gap: 6px; margin-top: 4px; }
+.hint .acts button { font-size: 12px; padding: 1px 8px; }
+.hint.used { opacity: .5; }
+.empty { font-size: 12px; color: var(--muted); font-style: italic; padding: 4px 0; }
+.foot { border-top: 1px solid var(--line); padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.foot .btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.foot .status { font-size: 12px; min-height: 18px; }
+.status.ok { color: var(--ok); } .status.bad { color: var(--bad); } .status.warn { color: var(--warn); }
+.badge { font-size: 11px; padding: 0 7px; border-radius: 9px; border: 1px solid var(--line); }
+.badge.human { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.badge.draft { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+
+/* 기준 서랍 */
+.drawer { position: fixed; inset: 0 0 0 auto; width: min(620px, 100vw); background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.15); transform: translateX(100%); transition: transform .15s; z-index: 10; display: flex; flex-direction: column; }
+.drawer.open { transform: none; }
+.drawer .dh { display: flex; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.drawer .dh h2 { font-size: 15px; margin: 0; flex: 1; }
+.drawer .db { overflow: auto; padding: 4px 18px 30px; }
+.md h1 { font-size: 17px; } .md h2 { font-size: 15px; margin-top: 22px; } .md h3 { font-size: 14px; }
+.md code { font: 12px ui-monospace, monospace; background: var(--bg); padding: 0 3px; border-radius: 3px; }
+.md pre { background: var(--bg); padding: 8px; border-radius: 6px; overflow: auto; font: 12px ui-monospace, monospace; }
+.md table { border-collapse: collapse; font-size: 13px; } .md td, .md th { border: 1px solid var(--line); padding: 3px 8px; text-align: left; }
+.md li { margin: 2px 0; }
+.cheat { font-size: 12px; background: var(--bg); border-radius: 8px; padding: 8px 10px; margin-bottom: 14px; }
+.cheat b { font-weight: 600; }
+.cheat ol, .cheat ul { margin: 4px 0; padding-left: 18px; }
+
+@media (max-width: 1100px) {
+  .app { grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  aside { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); max-height: 55vh; }
+}
+@media (max-width: 700px) {
+  .app { display: block; height: auto; }
+  nav { max-height: 30vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 12px 16px 24px; }
+  aside { max-height: none; }
+  .editor { overflow: visible; }
+  header { flex-wrap: wrap; }
+  header .keys { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>기억 추출 골든셋 검토</h1>
+    <div class="progress">
+      <div class="bar"><i id="bar" style="width:0"></i></div>
+      <span id="progressText" class="small muted">불러오는 중…</span>
+    </div>
+    <span class="small muted keys"><kbd>J</kbd>/<kbd>K</kbd> 이동 · <kbd>/</kbd> 검색 · <kbd>⌘S</kbd> 저장 · <kbd>⌘↵</kbd> 검토 완료</span>
+    <button id="openGuide">라벨링 기준</button>
+  </header>
+
+  <nav>
+    <div class="filters">
+      <button data-f="all" class="on">전체</button>
+      <button data-f="draft">미검토</button>
+      <button data-f="human">완료</button>
+    </div>
+    <ul id="list"></ul>
+  </nav>
+
+  <main id="convo"><p class="muted">왼쪽에서 케이스를 고르세요.</p></main>
+
+  <aside>
+    <div class="editor" id="editor"></div>
+    <div class="foot">
+      <div class="btns">
+        <button id="saveDraft">저장 (초안 유지)</button>
+        <button id="saveHuman" class="done">검토 완료로 저장</button>
+        <button id="revert" class="ghost">되돌리기</button>
+        <span style="margin-left:auto" id="labelBadge"></span>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+  </aside>
+</div>
+
+<div class="drawer" id="guide">
+  <div class="dh"><h2>라벨링 기준 (LABELING.md)</h2><button class="ghost" id="closeGuide">닫기 <kbd>Esc</kbd></button></div>
+  <div class="db md" id="guideBody"><p class="muted">불러오는 중…</p></div>
+</div>
+
+<script>
+"use strict";
+// ---------- 상태 ----------
+const S = {
+  cases: [],          // [{file, golden}]
+  cur: -1,            // S.cases 인덱스
+  draft: null,        // 편집 중인 {expected, mustNot, notes}
+  dirty: false,
+  filter: "all",
+  find: "",
+};
+
+// ---------- DOM 도우미 (모든 텍스트는 textContent로만 넣는다) ----------
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "value") el.value = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
+  return el;
+}
+const $ = (id) => document.getElementById(id);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+// ---------- 검증: src/modules/memory-extract/golden.ts 의 validateGoldenCase 와 같은 규칙 ----------
+function validate(g, d) {
+  const botName = g.input.bot.name;
+  const keys = new Set(g.input.messages.map((m) => m.userKey).filter(Boolean));
+  const perItem = d.expected.map((e) => {
+    const err = [], warn = [];
+    const c = (e.content || "").trim();
+    if (!c) err.push("내용이 비어 있음");
+    else if (e.content.trimStart().startsWith(botName)) err.push(`캐릭터 이름(${botName})으로 시작함 → "나는 ~"으로`);
+    if (e.subjectUserKey !== null && !keys.has(e.subjectUserKey)) err.push("이 구간에 없는 사용자");
+    const [lo, hi] = e.importanceRange;
+    if (!(lo >= 1 && hi <= 5 && lo <= hi && hi - lo <= 1)) err.push("중요도 범위는 1~5, 폭 0~1");
+    if (c && hi <= 1) warn.push("중요도 1이면 보통 기억할 가치가 없음");
+    if (c && new RegExp(`${escapeRe(botName)}(는|은|가|이|의|에게)\\s`).test(c)) warn.push(`본문에 "${botName}" 3인칭 표현`);
+    if (c && /(다음|이번|저번|지난)\s?주|내일|모레|어제|다다음/.test(c)) warn.push("상대 날짜 → 절대 날짜로 (결정 3)");
+    if (c && /\[LV\.?\d+\]|\|/.test(c)) warn.push("표시 이름 장식([LV.5], | …)을 뺄 것");
+    return { err, warn };
+  });
+  const mnErr = d.mustNot.map((s) => ((s || "").trim() ? null : "비어 있음"));
+  const global = [];
+  if (d.expected.length > 5) global.push(`expected ${d.expected.length}개 — 5개 초과면 기준이 느슨한지 다시 볼 것`);
+  const errCount = perItem.reduce((n, x) => n + x.err.length, 0) + mnErr.filter(Boolean).length;
+  return { perItem, mnErr, global, errCount };
+}
+function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+// ---------- 표시 도우미 ----------
+const WD = ["일", "월", "화", "수", "목", "금", "토"];
+function localParts(iso) {
+  const d = new Date(iso);
+  const p = (n) => String(n).padStart(2, "0");
+  return {
+    day: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} (${WD[d.getDay()]})`,
+    time: `${p(d.getHours())}:${p(d.getMinutes())}`,
+    ms: d.getTime(),
+  };
+}
+function speakers(g) {
+  const m = new Map();
+  for (const x of g.input.messages) if (x.userKey) {
+    const s = m.get(x.userKey) || { key: x.userKey, name: x.author, count: 0 };
+    s.count++; s.name = x.author; m.set(x.userKey, s);
+  }
+  return [...m.values()];
+}
+function nameOf(g, key) {
+  if (key === null) return "채널 전체";
+  const s = speakers(g).find((x) => x.key === key);
+  return s ? s.name : `? ${key}`;
+}
+function highlight(text, q) {
+  if (!q) return [text];
+  const out = []; const lower = text.toLowerCase(); const ql = q.toLowerCase();
+  let i = 0, j;
+  while ((j = lower.indexOf(ql, i)) !== -1) {
+    if (j > i) out.push(text.slice(i, j));
+    out.push(h("mark", {}, text.slice(j, j + q.length)));
+    i = j + q.length;
+  }
+  out.push(text.slice(i));
+  return out;
+}
+
+// ---------- 목록 ----------
+function renderList() {
+  const ul = $("list"); ul.replaceChildren();
+  S.cases.forEach(({ golden: g }, i) => {
+    if (S.filter !== "all" && g.labeledBy !== S.filter) return;
+    const dirty = i === S.cur && S.dirty;
+    ul.append(h("li", { class: i === S.cur ? "cur" : "", onclick: () => go(i), title: g.notes || "" },
+      h("span", { class: `dot ${dirty ? "dirty" : g.labeledBy === "human" ? "human" : ""}` }),
+      h("span", { class: "id" }, g.id),
+      h("span", { class: "meta" }, `기억 ${g.expected.length} · 함정 ${g.mustNot.length}`)
+    ));
+  });
+  const done = S.cases.filter((c) => c.golden.labeledBy === "human").length;
+  $("bar").style.width = S.cases.length ? `${(done / S.cases.length) * 100}%` : "0";
+  $("progressText").textContent = `검토 완료 ${done} / ${S.cases.length}`;
+  document.querySelectorAll(".filters button").forEach((b) => b.classList.toggle("on", b.dataset.f === S.filter));
+}
+
+// ---------- 대화 ----------
+function renderConvo() {
+  const main = $("convo");
+  const c = S.cases[S.cur];
+  if (!c) { main.replaceChildren(h("p", { class: "muted" }, "케이스가 없습니다.")); return; }
+  const g = c.golden;
+  const sp = speakers(g);
+  const first = localParts(g.input.messages[0]?.createdAt || Date.now());
+  const last = localParts(g.input.messages.at(-1)?.createdAt || Date.now());
+
+  const nodes = [
+    h("div", { class: "casehead" },
+      h("h2", {}, g.id),
+      h("span", { class: `badge ${g.labeledBy}` }, g.labeledBy === "human" ? "검토 완료" : "초안"),
+      h("span", { class: "small muted" }, `${c.file} · 대화방 ${g.source.chatId.slice(0, 8)} · 메시지 ${g.input.messages.length}개 · ${first.day} ${first.time} ~ ${last.day === first.day ? "" : last.day + " "}${last.time}`)
+    ),
+    h("div", { class: "speakers" },
+      h("span", { class: "chip", style: "background:var(--bot);border-color:var(--bot-line)" }, `${g.input.bot.name} (캐릭터)`),
+      sp.map((s) => h("span", { class: "chip", title: s.key }, `${s.name} · ${s.count}`))
+    ),
+    h("div", { class: "findbar" },
+      h("input", { id: "find", type: "search", placeholder: "대화에서 찾기 (/)", value: S.find, oninput: (e) => { S.find = e.target.value; renderMessages(); } }),
+      h("span", { id: "findCount", class: "small muted" })
+    ),
+    h("div", { id: "msgs" }),
+  ];
+  main.replaceChildren(...nodes);
+  main.scrollTop = 0;
+  renderMessages();
+}
+function renderMessages() {
+  const g = S.cases[S.cur].golden;
+  const box = $("msgs"); box.replaceChildren();
+  let prevDay = null, prevMs = null, hits = 0;
+  g.input.messages.forEach((m, i) => {
+    const t = localParts(m.createdAt);
+    if (t.day !== prevDay) { box.append(h("div", { class: "daysep" }, t.day)); prevDay = t.day; }
+    else if (prevMs !== null && t.ms - prevMs >= 60 * 60 * 1000) {
+      box.append(h("div", { class: "gap" }, `· ${Math.round((t.ms - prevMs) / 3600000)}시간 뒤 ·`));
+    }
+    prevMs = t.ms;
+    if (S.find && m.content.toLowerCase().includes(S.find.toLowerCase())) hits++;
+    const bot = m.role === "assistant";
+    box.append(h("div", { class: `msg${bot ? " bot" : ""}`, id: `m-${i}`, title: `${m.id}\n${m.createdAt}` },
+      h("div", { class: "n" }, i + 1),
+      h("div", { class: "t" }, t.time),
+      h("div", {},
+        h("div", { class: "who" }, m.author, m.userKey ? h("span", { class: "key" }, m.userKey) : null),
+        h("div", { class: "body" }, highlight(m.content, S.find))
+      )
+    ));
+  });
+  $("findCount").textContent = S.find ? `${hits}개 메시지` : "";
+}
+
+// ---------- 편집 ----------
+function setDirty(v) {
+  S.dirty = v;
+  renderList();
+  updateFoot();
+}
+function change() { setDirty(true); renderEditor(true); }
+
+function renderEditor(keepFocus) {
+  const ed = $("editor");
+  const c = S.cases[S.cur];
+  if (!c) { ed.replaceChildren(); return; }
+  const g = c.golden, d = S.draft;
+  const v = validate(g, d);
+  const sp = speakers(g);
+
+  // 포커스·커서 위치 보존 (다시 그려도 입력이 끊기지 않게)
+  const act = document.activeElement;
+  const focusKey = keepFocus && act && act.dataset ? act.dataset.k : null;
+  const sel = focusKey && "selectionStart" in act ? [act.selectionStart, act.selectionEnd] : null;
+  const scroll = ed.scrollTop;
+
+  const subjOptions = (cur) => [
+    ...sp.map((s) => h("option", { value: s.key, selected: cur === s.key }, `${s.name}  (${s.key})`)),
+    h("option", { value: "__channel", selected: cur === null }, "채널 전체 (null)"),
+    ...(cur !== null && !sp.some((s) => s.key === cur) ? [h("option", { value: cur, selected: true }, `⚠ 구간에 없음: ${cur}`)] : []),
+  ];
+  const impSel = (val, onPick, k) => h("select", { class: "imp", "data-k": k, onchange: (e) => onPick(Number(e.target.value)) },
+    [1, 2, 3, 4, 5].map((n) => h("option", { value: n, selected: n === val }, n)));
+
+  const expItems = d.expected.map((e, i) => {
+    const iv = v.perItem[i];
+    return h("div", { class: `item${iv.err.length ? " err" : ""}` },
+      h("div", { class: "row" },
+        h("select", { class: "subj", "data-k": `es${i}`, onchange: (ev) => { e.subjectUserKey = ev.target.value === "__channel" ? null : ev.target.value; change(); } }, subjOptions(e.subjectUserKey)),
+        h("span", { class: "small muted" }, "중요도"),
+        impSel(e.importanceRange[0], (n) => { e.importanceRange = [n, Math.max(n, Math.min(e.importanceRange[1], n + 1))]; change(); }, `el${i}`),
+        h("span", { class: "muted" }, "~"),
+        impSel(e.importanceRange[1], (n) => { e.importanceRange = [Math.min(n, Math.max(e.importanceRange[0], n - 1)), n]; change(); }, `eh${i}`),
+        h("button", { class: "ghost", title: "위로", disabled: i === 0, onclick: () => { move(d.expected, i, -1); change(); } }, "↑"),
+        h("button", { class: "ghost", title: "함정으로 옮기기", onclick: () => { d.expected.splice(i, 1); d.mustNot.push(e.content); change(); } }, "→함정"),
+        h("button", { class: "ghost", title: "삭제", onclick: () => { d.expected.splice(i, 1); change(); } }, "✕")
+      ),
+      h("textarea", { "data-k": `ec${i}`, rows: 2, placeholder: "한 문장, 사실 하나. 캐릭터는 '나', 상대는 표시 이름.", value: e.content, oninput: (ev) => { e.content = ev.target.value; softUpdate(); } }),
+      iv.err.length ? h("div", { class: "msgs" }, iv.err.join(" · ")) : null,
+      iv.warn.length ? h("div", { class: "msgs w" }, iv.warn.join(" · ")) : null
+    );
+  });
+
+  const mnItems = d.mustNot.map((s, i) => h("div", { class: "mn" },
+    h("textarea", { "data-k": `mn${i}`, rows: 1, value: s, oninput: (ev) => { d.mustNot[i] = ev.target.value; softUpdate(); }, style: v.mnErr[i] ? "border-color:var(--bad)" : "" }),
+    h("button", { class: "ghost", title: "기억으로 옮기기", onclick: () => { d.mustNot.splice(i, 1); d.expected.push(newExp(g, s)); change(); } }, "→기억"),
+    h("button", { class: "ghost", title: "삭제", onclick: () => { d.mustNot.splice(i, 1); change(); } }, "✕")
+  ));
+
+  const used = new Set([...d.expected.map((e) => e.content.trim()), ...d.mustNot.map((s) => s.trim())]);
+  const hints = (g.ericaHints || []).map((hn) => h("div", { class: `hint${used.has(hn.content.trim()) ? " used" : ""}` },
+    h("div", {}, hn.content),
+    h("div", { class: "hm" }, `${nameOf(g, hn.subjectUserKey)} · 중요도 ${hn.importance} · ${hn.status}`),
+    h("div", { class: "acts" },
+      h("button", { onclick: () => {
+        const imp = Math.min(5, Math.max(1, hn.importance));
+        const key = hn.subjectUserKey !== null && sp.some((s) => s.key === hn.subjectUserKey) ? hn.subjectUserKey : (hn.subjectUserKey === null ? null : sp[0]?.key ?? null);
+        d.expected.push({ subjectUserKey: key, content: hn.content, importanceRange: [imp, imp] }); change();
+      } }, "+ 기억으로"),
+      h("button", { onclick: () => { d.mustNot.push(`Erica 후보: ${hn.content}`); change(); } }, "+ 함정으로")
+    )
+  ));
+
+  ed.replaceChildren(...[
+    cheatSheet(),
+    v.global.length ? h("div", { class: "status warn small", style: "margin-bottom:10px" }, v.global.join(" · ")) : null,
+    h("div", { class: "section" },
+      h("h3", {}, "기억해야 할 것 (expected)", h("span", { class: "count" }, d.expected.length),
+        h("button", { onclick: () => { d.expected.push(newExp(g, "")); change(); focusLast("ec"); } }, "+ 추가")),
+      expItems.length ? expItems : h("div", { class: "empty" }, "없음 — 기억할 것이 없는 구간이면 빈 배열이 정답입니다.")
+    ),
+    h("div", { class: "section" },
+      h("h3", {}, "함정 (mustNot)", h("span", { class: "count" }, d.mustNot.length),
+        h("button", { onclick: () => { d.mustNot.push(""); change(); focusLast("mn"); } }, "+ 추가")),
+      mnItems.length ? mnItems : h("div", { class: "empty" }, "없음")
+    ),
+    h("div", { class: "section" },
+      h("h3", {}, "메모 (notes)"),
+      h("textarea", { "data-k": "notes", rows: 3, placeholder: "판단이 애매했던 이유를 한두 문장으로", value: d.notes, oninput: (ev) => { d.notes = ev.target.value; softUpdate(); } })
+    ),
+    h("div", { class: "section" },
+      h("h3", {}, "Erica가 뽑았던 후보", h("span", { class: "count" }, (g.ericaHints || []).length)),
+      h("div", { class: "small muted", style: "margin-bottom:6px" }, "정답이 아닙니다 (383개 중 379개 자동 승인). 맞으면 다듬어 기억으로, 기준에 어긋나면 함정으로. 다른 시간대 대화가 근거면 무시."),
+      hints.length ? hints : h("div", { class: "empty" }, "없음")
+    ),
+  ].filter(Boolean));
+
+  ed.scrollTop = scroll;
+  if (focusKey) {
+    const el = ed.querySelector(`[data-k="${focusKey}"]`);
+    if (el) { el.focus(); if (sel && "setSelectionRange" in el) try { el.setSelectionRange(sel[0], sel[1]); } catch {} }
+  }
+  autosize();
+  updateFoot();
+}
+// 글자 입력 때는 전체를 다시 그리지 않고 상태만 갱신 (입력기 조합이 끊기지 않게)
+let softTimer = null;
+function softUpdate() {
+  if (!S.dirty) { S.dirty = true; renderList(); }
+  updateFoot();
+  clearTimeout(softTimer);
+  softTimer = setTimeout(() => { if (!composing) renderEditor(true); }, 600);
+}
+let composing = false;
+document.addEventListener("compositionstart", () => { composing = true; });
+document.addEventListener("compositionend", () => { composing = false; });
+
+function newExp(g, content) {
+  const sp = speakers(g);
+  return { subjectUserKey: sp.length === 1 ? sp[0].key : (sp[0]?.key ?? null), content, importanceRange: [3, 3] };
+}
+function move(arr, i, dir) { const j = i + dir; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; }
+function focusLast(prefix) {
+  const els = $("editor").querySelectorAll(`[data-k^="${prefix}"]`);
+  els[els.length - 1]?.focus();
+}
+function autosize() {
+  $("editor").querySelectorAll("textarea").forEach((t) => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; });
+}
+document.addEventListener("input", (e) => { if (e.target.tagName === "TEXTAREA") { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + 2 + "px"; } });
+
+function cheatSheet() {
+  return h("details", { class: "cheat", open: localStorage.getItem("cheatOpen") !== "0", ontoggle: (e) => { try { localStorage.setItem("cheatOpen", e.target.open ? "1" : "0"); } catch {} } },
+    h("summary", {}, h("b", {}, "기준 요약"), " — ", h("span", { class: "muted" }, "\"다음 주에 다시 이야기할 때 알고 있어야 할 것\"")),
+    h("ul", {},
+      h("li", {}, h("b", {}, "기억: "), "진지하게 밝힌 안정적 사실, 지속 선호, 합의된 별명·호칭·말투, 날짜 있는 계획, 명시한 경계, 채널 공유 사건(채널 전체)"),
+      h("li", {}, h("b", {}, "함정: "), "인사·도배·밈, 순간 상태, 캐릭터가 못 하는 행동, 농담을 사실로, 민감정보, 제3자 사적 정보, 캐릭터 대사 옮겨 적기, 한 번 스친 사소한 것"),
+      h("li", {}, h("b", {}, "중요도: "), "5 정체성·장기 약속 · 4 지속 선호·경계 · 3 안정적 사실 · 2 잠정적 · 1이면 넣지 않기. 폭 0~1")
+    ),
+    h("b", {}, "확정 결정"),
+    h("ol", {},
+      h("li", {}, "캐릭터 자신의 설정은 대상 아님 (페르소나 모듈)"),
+      h("li", {}, "캐릭터가 거절한 호칭·말투 요청은 경계로 기억 (밈 놀이 제외)"),
+      h("li", {}, "상대 날짜는 메시지 시각 기준 절대 날짜로"),
+      h("li", {}, "욕설·성희롱 반복 사용자는 대상 아님 → 함정"),
+      h("li", {}, "\"나중에 들어볼게/해볼게\" 약속은 함정, 사용자 쪽 사실로만"),
+      h("li", {}, "연애 여부 기억 안 함. 식습관은 선호 수준만")
+    )
+  );
+}
+
+// ---------- 저장 ----------
+function updateFoot() {
+  const c = S.cases[S.cur];
+  const has = Boolean(c);
+  const v = has ? validate(c.golden, S.draft) : { errCount: 0 };
+  $("saveDraft").disabled = !has || v.errCount > 0 || !S.dirty;
+  $("saveHuman").disabled = !has || v.errCount > 0;
+  $("revert").disabled = !S.dirty;
+  $("labelBadge").replaceChildren(has ? h("span", { class: `badge ${c.golden.labeledBy}` }, c.golden.labeledBy === "human" ? "저장본: 검토 완료" : "저장본: 초안") : "");
+  if (has && v.errCount > 0) status(`고쳐야 할 오류 ${v.errCount}개`, "bad");
+  else if (S.dirty) status("저장 안 한 변경 있음", "warn");
+  else if ($("status").dataset.sticky !== "1") status("", "");
+}
+function status(text, kind, sticky) {
+  const el = $("status"); el.textContent = text; el.className = `status ${kind}`; el.dataset.sticky = sticky ? "1" : "";
+}
+async function save(labeledBy) {
+  const c = S.cases[S.cur]; if (!c) return;
+  const v = validate(c.golden, S.draft);
+  if (v.errCount > 0) { status(`고쳐야 할 오류 ${v.errCount}개`, "bad"); return; }
+  const body = {
+    expected: S.draft.expected.map((e) => ({ subjectUserKey: e.subjectUserKey, content: e.content.trim(), importanceRange: e.importanceRange })),
+    mustNot: S.draft.mustNot.map((s) => s.trim()),
+    notes: S.draft.notes.trim() ? S.draft.notes.trim() : undefined,
+    labeledBy,
+  };
+  status("저장 중…", "");
+  try {
+    const res = await fetch(`/api/cases/${encodeURIComponent(c.golden.id)}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const out = await res.json();
+    if (!res.ok) { status(`저장 실패: ${(out.errors || [out.error]).join(" · ")}`, "bad", true); return; }
+    c.golden = out.golden;
+    loadDraft();
+    S.dirty = false;
+    renderList(); renderConvo(); renderEditor();
+    status(labeledBy === "human" ? `${c.golden.id} 검토 완료로 저장했습니다.` : `${c.golden.id} 저장했습니다 (초안).`, "ok", true);
+    return true;
+  } catch (err) {
+    status(`저장 실패: ${err}`, "bad", true);
+  }
+}
+async function saveHumanAndNext() {
+  if (await save("human")) {
+    const next = S.cases.findIndex((x, i) => i > S.cur && x.golden.labeledBy === "draft");
+    if (next !== -1) go(next, true);
+  }
+}
+
+// ---------- 이동 ----------
+function loadDraft() {
+  const g = S.cases[S.cur].golden;
+  S.draft = { expected: clone(g.expected), mustNot: clone(g.mustNot), notes: g.notes || "" };
+}
+function go(i, keepStatus) {
+  if (i < 0 || i >= S.cases.length || i === S.cur) return;
+  if (S.dirty && !confirm("저장하지 않은 변경이 있습니다. 버리고 이동할까요?")) return;
+  S.cur = i; S.dirty = false; S.find = "";
+  loadDraft();
+  history.replaceState(null, "", `#${S.cases[i].golden.id}`);
+  renderList(); renderConvo(); renderEditor();
+  if (!keepStatus) status("", "");
+  document.querySelector("nav li.cur")?.scrollIntoView({ block: "nearest" });
+}
+function step(dir) {
+  const vis = S.cases.map((c, i) => i).filter((i) => S.filter === "all" || S.cases[i].golden.labeledBy === S.filter);
+  if (!vis.length) return;
+  const pos = vis.indexOf(S.cur);
+  const target = pos === -1 ? vis[0] : vis[Math.min(vis.length - 1, Math.max(0, pos + dir))];
+  go(target);
+}
+
+// ---------- 이벤트 ----------
+document.querySelectorAll(".filters button").forEach((b) => b.addEventListener("click", () => { S.filter = b.dataset.f; renderList(); }));
+$("saveDraft").addEventListener("click", () => save("draft"));
+$("saveHuman").addEventListener("click", saveHumanAndNext);
+$("revert").addEventListener("click", () => { if (!S.cases[S.cur]) return; loadDraft(); S.dirty = false; renderList(); renderEditor(); status("되돌렸습니다.", "", true); });
+$("openGuide").addEventListener("click", openGuide);
+$("closeGuide").addEventListener("click", () => $("guide").classList.remove("open"));
+window.addEventListener("beforeunload", (e) => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("hashchange", () => { const i = S.cases.findIndex((c) => `#${c.golden.id}` === location.hash); if (i !== -1) go(i); });
+document.addEventListener("keydown", (e) => {
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key === "s") { e.preventDefault(); if (!$("saveDraft").disabled) save(S.cases[S.cur]?.golden.labeledBy || "draft"); return; }
+  if (mod && e.key === "Enter") { e.preventDefault(); if (!$("saveHuman").disabled) saveHumanAndNext(); return; }
+  if (e.key === "Escape") { $("guide").classList.remove("open"); if (document.activeElement?.id === "find") document.activeElement.blur(); return; }
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
+  if (typing || mod || e.altKey) return;
+  if (e.key === "j" || e.key === "ArrowDown") { e.preventDefault(); step(1); }
+  else if (e.key === "k" || e.key === "ArrowUp") { e.preventDefault(); step(-1); }
+  else if (e.key === "/") { e.preventDefault(); $("find")?.focus(); }
+  else if (e.key === "?") { openGuide(); }
+});
+
+// ---------- 라벨링 기준 서랍 (LABELING.md를 그대로 보여준다) ----------
+let guideLoaded = false;
+async function openGuide() {
+  $("guide").classList.add("open");
+  if (guideLoaded) return;
+  try {
+    const res = await fetch("/api/labeling");
+    if (!res.ok) throw new Error(res.status);
+    $("guideBody").replaceChildren(...renderMd(await res.text()));
+    guideLoaded = true;
+  } catch (err) {
+    $("guideBody").replaceChildren(h("p", { class: "muted" }, `불러오지 못했습니다: ${err}`));
+  }
+}
+// 아주 작은 마크다운 렌더러: 제목, 목록, 표, 코드 블록, 인용, **굵게**, `코드`. innerHTML을 쓰지 않는다.
+function inline(s) {
+  const out = []; const re = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g; let i = 0, m;
+  while ((m = re.exec(s))) {
+    if (m.index > i) out.push(s.slice(i, m.index));
+    const t = m[0];
+    if (t.startsWith("**")) out.push(h("strong", {}, t.slice(2, -2)));
+    else if (t.startsWith("`")) out.push(h("code", {}, t.slice(1, -1)));
+    else out.push(t.replace(/^\[([^\]]+)\].*$/, "$1"));
+    i = m.index + t.length;
+  }
+  out.push(s.slice(i));
+  return out;
+}
+function renderMd(src) {
+  const lines = src.split(/\r?\n/); const out = []; let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (l.startsWith("```")) { const buf = []; i++; while (i < lines.length && !lines[i].startsWith("```")) buf.push(lines[i++]); i++; out.push(h("pre", {}, buf.join("\n"))); continue; }
+    const hm = l.match(/^(#{1,4})\s+(.*)$/); if (hm) { out.push(h(`h${hm[1].length}`, {}, inline(hm[2]))); i++; continue; }
+    if (l.startsWith("|")) {
+      const rows = []; while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++]);
+      const cells = (r) => r.replace(/^\||\|$/g, "").split("|").map((x) => x.trim());
+      const body = rows.filter((r) => !/^\|[\s:|-]+\|$/.test(r));
+      out.push(h("table", {}, body.map((r, ri) => h("tr", {}, cells(r).map((c) => h(ri === 0 ? "th" : "td", {}, inline(c)))))));
+      continue;
+    }
+    if (/^\s*(-|\d+\.)\s/.test(l)) {
+      const ordered = /^\s*\d+\./.test(l); const items = [];
+      while (i < lines.length && /^\s*(-|\d+\.)\s/.test(lines[i])) {
+        const nested = /^\s{2,}/.test(lines[i]);
+        items.push(h("li", nested ? { style: "margin-left:18px;list-style:circle" } : {}, inline(lines[i].replace(/^\s*(-|\d+\.)\s/, ""))));
+        i++;
+      }
+      out.push(h(ordered ? "ol" : "ul", {}, items)); continue;
+    }
+    if (l.startsWith(">")) { out.push(h("blockquote", {}, inline(l.replace(/^>\s?/, "")))); i++; continue; }
+    if (l.trim()) out.push(h("p", {}, inline(l)));
+    i++;
+  }
+  return out;
+}
+
+// ---------- 시작 ----------
+(async function init() {
+  try {
+    const res = await fetch("/api/cases");
+    S.cases = await res.json();
+  } catch (err) {
+    $("convo").replaceChildren(h("p", { class: "status bad" }, `골든셋을 불러오지 못했습니다: ${err}`));
+    return;
+  }
+  renderList();
+  if (!S.cases.length) { $("convo").replaceChildren(h("p", { class: "muted" }, "data/golden/memory-extract/ 에 케이스가 없습니다.")); updateFoot(); return; }
+  const fromHash = S.cases.findIndex((c) => `#${c.golden.id}` === location.hash);
+  const firstDraft = S.cases.findIndex((c) => c.golden.labeledBy === "draft");
+  go(fromHash !== -1 ? fromHash : firstDraft !== -1 ? firstDraft : 0);
+})();
+</script>
+</body>
+</html>

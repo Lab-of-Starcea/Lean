@@ -10,6 +10,7 @@ import type { GoldenCase } from "../../src/modules/memory-extract/types.ts";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.resolve(here, "../../data/golden/memory-extract");
 const page = path.join(here, "review-app.html");
+const labeling = path.resolve(here, "../../src/modules/memory-extract/LABELING.md");
 const PORT = Number(process.env.PORT ?? 4173);
 
 function send(res: import("node:http").ServerResponse, status: number, body: unknown, type = "application/json") {
@@ -28,6 +29,9 @@ createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", `http://localhost:${PORT}`);
     if (req.method === "GET" && url.pathname === "/") {
       return send(res, 200, readFileSync(page, "utf8"), "text/html");
+    }
+    if (req.method === "GET" && url.pathname === "/api/labeling") {
+      return send(res, 200, readFileSync(labeling, "utf8"), "text/markdown");
     }
     if (req.method === "GET" && url.pathname === "/api/cases") {
       return send(res, 200, loadGoldenDir(dir).map(({ file, golden }) => ({ file, golden })));
