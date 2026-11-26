@@ -7,3 +7,15 @@ data/raw/
 
 # macOS
 .DS_Store
+
+# deps / local env
+node_modules/
+.env
+
+# 실제 대화가 들어간 골든셋·실험 결과
+data/golden/
+data/runs/
+!.env.example
+
+# Obsidian vault 로컬 상태
+.obsidian/

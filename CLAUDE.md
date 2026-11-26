@@ -1,0 +1,62 @@
+# Lean
+
+AI 캐릭터 제품(이전 구현: Erica / 캐릭터 "서리")의 핵심 로직을 **작은 모듈로 쪼개서 하나씩 측정·개선**하는 Lab 프로젝트.
+빠른 완성보다 검증된 품질이 목표다. 모듈이 모두 준비되면 하나의 제품으로 조립한다.
+
+사용자와는 **한국어**로 대화한다.
+
+## 작업 원칙
+
+- 모듈마다 같은 사이클: **스펙 1장 → 골든셋 → 가장 단순한 기준 구현 → 측정 → 개선 → 결과 기록**.
+- 점수 없이 "나아진 것 같다"로 판단하지 않는다. 프롬프트·모델을 바꾸면 같은 골든셋으로 다시 재고 기록한다.
+- 무엇을 기억할지, 캐릭터가 어떻게 행동할지는 **제품 결정**이다. 기준이 애매하면 임의로 정하지 말고 사용자에게 묻고, 정해진 것은 문서에 남긴다.
+- AI가 단 라벨은 `labeledBy: "draft"`다. 사람이 검토한 것만 `"human"`이며, 확정 점수는 `"human"` 케이스로만 낸다.
+
+## 데이터 규칙 (중요)
+
+- `data/raw/<날짜>/`의 `app.db`, `SSTT.db`는 Erica 운영 DB의 고정 스냅샷이다. **실제 사용자 대화**가 들어 있다.
+  - 읽기 전용(`chmod 444`)이다. 수정하지 않는다. 열 때는 `node:sqlite`의 `readOnly: true` 또는 `sqlite3 -readonly`.
+  - 원본은 `~/Library/Application Support/Erica/`에 있다. 원본은 앱이 사용 중이므로 직접 실험하지 않는다.
+- `data/raw/`, `data/golden/`, `data/runs/`, `.env`는 git에서 제외된다. **실제 대화 내용을 커밋하거나, 커밋되는 문서·코드·이슈·PR에 인용하지 않는다.**
+- 이 데이터는 로컬(이 Mac)에만 있다. 클라우드 환경에서는 데이터가 필요한 작업(골든셋 검토, 채점 실행)을 할 수 없다. 그런 작업은 로컬 폴더에서 한다.
+- API 키는 `.env`(`ANTHROPIC_API_KEY`). `.env.example`에는 키 이름만 둔다.
+
+## 구조
+
+```
+src/core/snapshot.ts              스냅샷 DB 읽기 (messages → ChatMessage)
+src/modules/<모듈>/SPEC.md        모듈 스펙 (입출력 계약, 측정 항목)
+src/modules/<모듈>/LABELING.md    골든셋 라벨링 기준과 확정된 결정 사항
+src/modules/<모듈>/*.ts           구현과 테스트 (*.test.ts, node:test)
+scripts/<모듈>/*.ts               샘플링, 검증, 검토 도구
+data/README.md                    스냅샷 출처, sha256, 테이블 행 수
+```
+
+## 실행
+
+- Node 22.18+ 에서 TypeScript를 빌드 없이 직접 실행한다(type stripping). 그래서 `enum`·`namespace`처럼 타입 제거만으로 지울 수 없는 문법은 쓰지 않고, import 경로에 `.ts`를 붙인다.
+- 패키지 매니저는 pnpm.
+
+```bash
+pnpm typecheck                    # tsc --noEmit
+pnpm test                         # node:test
+pnpm sample:memory-extract        # 골든셋 초안 구간 샘플링 (seed 고정, 기존 파일 안 덮어씀)
+pnpm validate:memory-extract      # 골든셋 형식 검증 + 검토 진행률
+pnpm review:memory-extract        # 검토용 마크다운 생성 (data/golden/memory-extract-review.md)
+```
+
+## 모듈 로드맵과 현황
+
+1. **기억 추출 (memory-extract)** ← 진행 중
+   - 1a 대화 → 기억 후보 / 1b 기존 기억과 비교·갱신 / 1c 요약 — 셋을 분리해서 각각 측정
+   - 완료: 1a 스펙, 구간 분할(`windows.ts`), 골든셋 초안 40개(라벨 초안, 기대 기억 23 · 빈 구간 26 · 함정 187), 라벨링 기준 6개 확정
+   - 남음: 골든셋 사람 검토(웹 검토 앱: `scripts/memory-extract/review-server.ts`는 있음, `review-app.html` 화면은 미작성) → Erica 기준선 재실행 → 채점기 → Lean v1 프롬프트
+2. 기억 검색 — `memory_recall_traces` 9,080건으로 평가 가능
+3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
+4. 프롬프트 조립 · 페르소나 일관성
+
+## Erica 참고
+
+- 저장소 `Lab-of-Starcea/Erica`, 로컬 `~/Desktop/Erica`. 참고용이며 수정하지 않는다.
+- 기억 추출 원본: `src/lib/engine/compact.ts` (`createCompactDraft`), 정책 `src/lib/memory/policy.ts`, 검색 `src/lib/memory/recall.ts`.
+- Erica의 기억 후보 383개 중 379개가 자동 승인됐다. DB의 `approved` 상태는 품질 라벨이 아니다.

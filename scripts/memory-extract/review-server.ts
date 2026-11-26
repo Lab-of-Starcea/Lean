@@ -1,0 +1,59 @@
+// 골든셋 검토용 로컬 웹 앱. 실제 대화가 들어 있으니 localhost에서만 연다.
+// 사용: pnpm review-app:memory-extract  →  http://localhost:4173
+import { createServer } from "node:http";
+import { readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadGoldenDir, validateGoldenCase } from "../../src/modules/memory-extract/golden.ts";
+import type { GoldenCase } from "../../src/modules/memory-extract/types.ts";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const dir = path.resolve(here, "../../data/golden/memory-extract");
+const page = path.join(here, "review-app.html");
+const PORT = Number(process.env.PORT ?? 4173);
+
+function send(res: import("node:http").ServerResponse, status: number, body: unknown, type = "application/json") {
+  res.writeHead(status, { "content-type": `${type}; charset=utf-8`, "cache-control": "no-store" });
+  res.end(type === "application/json" ? JSON.stringify(body) : String(body));
+}
+
+async function readBody(req: import("node:http").IncomingMessage) {
+  const chunks: Buffer[] = [];
+  for await (const c of req) chunks.push(c as Buffer);
+  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+}
+
+createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url ?? "/", `http://localhost:${PORT}`);
+    if (req.method === "GET" && url.pathname === "/") {
+      return send(res, 200, readFileSync(page, "utf8"), "text/html");
+    }
+    if (req.method === "GET" && url.pathname === "/api/cases") {
+      return send(res, 200, loadGoldenDir(dir).map(({ file, golden }) => ({ file, golden })));
+    }
+    const m = url.pathname.match(/^\/api\/cases\/(me-\d{3})$/);
+    if (req.method === "PUT" && m) {
+      const file = path.join(dir, `${m[1]}.json`);
+      const current = JSON.parse(readFileSync(file, "utf8")) as GoldenCase;
+      const patch = (await readBody(req)) as Pick<GoldenCase, "expected" | "mustNot" | "notes" | "labeledBy">;
+      // 라벨 필드만 바꾼다. input/source/ericaHints는 서버가 원본을 유지한다.
+      const next: GoldenCase = {
+        ...current,
+        expected: patch.expected,
+        mustNot: patch.mustNot,
+        notes: patch.notes,
+        labeledBy: patch.labeledBy
+      };
+      const errors = validateGoldenCase(next);
+      if (errors.length > 0) return send(res, 422, { errors });
+      writeFileSync(file, JSON.stringify(next, null, 2) + "\n");
+      return send(res, 200, { ok: true, golden: next });
+    }
+    send(res, 404, { error: "not found" });
+  } catch (err) {
+    send(res, 500, { error: String(err) });
+  }
+}).listen(PORT, "127.0.0.1", () => {
+  console.log(`골든셋 검토: http://localhost:${PORT}`);
+});
