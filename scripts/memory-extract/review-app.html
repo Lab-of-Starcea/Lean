@@ -116,6 +116,9 @@ svg.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor;
 }
 .toolbar .brand { display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 100%; background: var(--sidebar); border-right: .5px solid var(--separator); }
 .toolbar .brand img { height: 22px; display: block; }
+/* 도구 번호: Lean에서 만든 순서대로 System 1, 2, 3… (docs/design/macos-native-ui.md) */
+.toolbar .brand .system { font-family: "Seori", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 17px; line-height: 1; color: #000; white-space: nowrap; }
+@media (prefers-color-scheme: dark) { .toolbar .brand .system { color: rgba(255, 255, 255, .85); } }
 .toolbar .title { padding: 0 16px; min-width: 0; }
 .toolbar .title h1 { font-size: 13px; font-weight: 700; margin: 0; }
 .toolbar .title p { font-size: 11px; margin: 0; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -253,7 +256,7 @@ svg.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor;
 <body>
 <div class="window">
   <header class="toolbar">
-    <div class="brand"><img src="/assets/brand/lean-logo.png" alt="Lean"></div>
+    <div class="brand"><img src="/assets/brand/lean-logo.png" alt="Lean"><span class="system">System 1</span></div>
     <div class="title"><h1 id="title">골든셋 검토</h1><p id="subtitle">불러오는 중…</p></div>
     <div class="actions">
       <span class="saved" id="saved"></span>
