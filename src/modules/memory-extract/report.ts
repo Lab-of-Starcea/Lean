@@ -27,6 +27,7 @@ function summaryTable(title: string, s: ScoreSummary): string {
 
 export function renderReport(args: {
   meta: RunMeta;
+  unscoredFields?: readonly string[];
   judgeId: string | null;
   splits: { human: ScoreSummary; all: ScoreSummary };
   scores: CaseScore[];
@@ -39,6 +40,9 @@ export function renderReport(args: {
   lines.push("");
   lines.push(`- system: ${meta.system} · model: ${meta.model} · prompt: ${meta.promptVersion} · 실행: ${meta.createdAt}`);
   lines.push(`- 판정기: ${args.judgeId ?? "없음 (규칙 항목만)"}`);
+  if (args.unscoredFields?.length) {
+    lines.push(`- **채점 제외 필드: ${args.unscoredFields.join(", ")}** (이 시스템이 내지 않아 기본값으로 채운 필드. 형식 오류에 넣지 않음)`);
+  }
   if (args.missingOutputs.length) lines.push(`- 결과 파일 없음: ${args.missingOutputs.join(", ")}`);
   const failed = args.judgeLog.filter((l) => l.status === "failed");
   if (failed.length) lines.push(`- 판정 실패: ${failed.map((f) => `${f.caseId} (${f.error})`).join("; ")}`);

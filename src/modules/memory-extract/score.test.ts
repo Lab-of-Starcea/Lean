@@ -167,3 +167,22 @@ test("판정 프롬프트와 캐시 키", () => {
   assert.equal(judgeCacheKey("a", req), judgeCacheKey("a", req));
   assert.notEqual(judgeCacheKey("a", req), judgeCacheKey("b", req));
 });
+
+test("채점 제외 필드: evidence를 빼면 evidence 형식 오류를 세지 않고, category를 빼면 값 검사를 하지 않는다", async () => {
+  const g1 = goldens.find((g) => g.id === "fx-001")!;
+  const run = outputs.get("fx-001")!;
+  assert.deepEqual(checkFormat(run, g1.input.messages, ["evidence"]), []);
+  const badCategory = {
+    ...run,
+    output: { memories: run.output!.memories.map((m) => ({ ...m, category: "unknown" as never, evidence: ["f1"] })) }
+  };
+  assert.equal(checkFormat(badCategory, g1.input.messages).filter((i) => i.kind === "shape").length, 4);
+  assert.deepEqual(checkFormat(badCategory, g1.input.messages, ["category"]), []);
+
+  const { scores } = await evaluate(goldens, outputs, { judge: null, unscoredFields: ["evidence", "category"] });
+  const { all } = summarizeSplits(scores);
+  assert.deepEqual([all.formatIssueRate.num, all.formatIssueRate.den], [0, 4]);
+  // 시점 위반·파싱 실패는 그대로 센다
+  assert.equal(all.thirdPersonRate.num, 1);
+  assert.equal(all.parseFailures.num, 1);
+});

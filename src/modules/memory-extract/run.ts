@@ -15,7 +15,15 @@ export type RunMeta = {
   model: string;
   promptVersion: string;
   createdAt: string;
+  /**
+   * 이 시스템이 원래 내지 않아서 실행 스크립트가 기본값으로 채운 필드. 채점에서 뺀다.
+   * 예: Erica는 evidence·category를 내지 않는다 → ["evidence", "category"]
+   */
+  unscoredFields?: UnscoredField[];
 };
+
+export const UNSCORED_FIELDS = ["evidence", "category"] as const;
+export type UnscoredField = (typeof UNSCORED_FIELDS)[number];
 
 export type RunCaseOutput = {
   caseId: string;
@@ -38,7 +46,11 @@ export type FormatIssue =
  * 규칙으로 잡는 형식 오류. 기억 단위로 보고한다.
  * 형식 오류가 있는 기억도 의미 판정(recall/precision)에서는 그대로 쓴다. 두 지표를 섞지 않기 위해서다.
  */
-export function checkFormat(run: RunCaseOutput, messages: ChatMessage[]): FormatIssue[] {
+export function checkFormat(
+  run: RunCaseOutput,
+  messages: ChatMessage[],
+  unscored: readonly UnscoredField[] = []
+): FormatIssue[] {
   if (run.output === null || run.output === undefined) {
     return [{ kind: "parse", detail: run.error ?? "output이 null" }];
   }
@@ -49,9 +61,11 @@ export function checkFormat(run: RunCaseOutput, messages: ChatMessage[]): Format
   const issues: FormatIssue[] = [];
 
   run.output.memories.forEach((m, i) => {
-    const shape = shapeProblems(m);
+    const shape = shapeProblems(m, unscored);
     for (const detail of shape) issues.push({ kind: "shape", memory: i, detail });
-    if (!Array.isArray(m.evidence) || m.evidence.length === 0) {
+    if (unscored.includes("evidence")) {
+      // 채점 제외
+    } else if (!Array.isArray(m.evidence) || m.evidence.length === 0) {
       issues.push({ kind: "evidence-missing", memory: i });
     } else {
       const outside = m.evidence.filter((id) => !ids.has(id));
@@ -64,10 +78,10 @@ export function checkFormat(run: RunCaseOutput, messages: ChatMessage[]): Format
   return issues;
 }
 
-function shapeProblems(m: ExtractedMemory): string[] {
+function shapeProblems(m: ExtractedMemory, unscored: readonly UnscoredField[]): string[] {
   const out: string[] = [];
   if (typeof m.content !== "string" || m.content.trim() === "") out.push("content 비어 있음");
-  if (!MEMORY_CATEGORIES.includes(m.category)) out.push(`category 값이 이상함: ${String(m.category)}`);
+  if (!unscored.includes("category") && !MEMORY_CATEGORIES.includes(m.category)) out.push(`category 값이 이상함: ${String(m.category)}`);
   if (!Number.isInteger(m.importance) || m.importance < 1 || m.importance > 5) {
     out.push(`importance 범위 밖: ${String(m.importance)}`);
   }

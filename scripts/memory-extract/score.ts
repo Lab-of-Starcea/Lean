@@ -1,5 +1,6 @@
 // 실행 결과(run) 하나를 골든셋으로 채점한다.
 // 사용: pnpm score:memory-extract <runId> [--no-judge] [--judge-model claude-opus-5-5] [--effort high] [--concurrency 4]
+//        [--unscored evidence,category]  (meta.json의 unscoredFields와 합친다)
 //   결과: data/runs/memory-extract/<runId>/score.json, score.md
 //   판정 캐시: data/runs/memory-extract/.judge-cache/ (골든셋 라벨이나 출력이 바뀐 케이스만 다시 판정)
 import { writeFileSync } from "node:fs";
@@ -7,7 +8,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { loadGoldenDir, validateGoldenCase } from "../../src/modules/memory-extract/golden.ts";
-import { loadRun } from "../../src/modules/memory-extract/run.ts";
+import { loadRun, UNSCORED_FIELDS } from "../../src/modules/memory-extract/run.ts";
+import type { UnscoredField } from "../../src/modules/memory-extract/run.ts";
 import { evaluate } from "../../src/modules/memory-extract/evaluate.ts";
 import { summarizeSplits } from "../../src/modules/memory-extract/score.ts";
 import { renderReport } from "../../src/modules/memory-extract/report.ts";
@@ -21,6 +23,7 @@ const { values, positionals } = parseArgs({
     "no-judge": { type: "boolean", default: false },
     "judge-model": { type: "string", default: DEFAULT_JUDGE_MODEL },
     effort: { type: "string", default: "high" },
+    unscored: { type: "string", default: "" },
     concurrency: { type: "string", default: "4" },
     golden: { type: "string", default: path.join(root, "data/golden/memory-extract") },
     runs: { type: "string", default: path.join(root, "data/runs/memory-extract") }
@@ -47,12 +50,19 @@ const goldens = loadGoldenDir(values.golden!).map(({ file, golden }) => {
 const runDir = path.join(values.runs!, runId);
 const { meta, outputs } = loadRun(runDir);
 
+const extraUnscored = values.unscored!.split(",").map((s) => s.trim()).filter(Boolean);
+for (const f of extraUnscored) {
+  if (!(UNSCORED_FIELDS as readonly string[]).includes(f)) throw new Error(`--unscored는 ${UNSCORED_FIELDS.join(", ")} 중에서: ${f}`);
+}
+const unscoredFields = [...new Set([...(meta.unscoredFields ?? []), ...(extraUnscored as UnscoredField[])])];
+
 const effort = values.effort as "low" | "medium" | "high";
 const judge = values["no-judge"] ? null : createAnthropicJudge({ model: values["judge-model"], effort });
 const { scores, judgeLog, missingOutputs } = await evaluate(goldens, outputs, {
   judge,
   cacheDir: path.join(values.runs!, ".judge-cache"),
-  concurrency: Number(values.concurrency)
+  concurrency: Number(values.concurrency),
+  unscoredFields
 });
 const splits = summarizeSplits(scores);
 
@@ -64,6 +74,7 @@ writeFileSync(
       meta,
       judge: judge?.id ?? null,
       judgeVersion: JUDGE_VERSION,
+      unscoredFields,
       scoredAt: new Date().toISOString(),
       goldenReviewed: `${splits.human.cases}/${splits.all.cases}`,
       summary: splits,
@@ -76,7 +87,7 @@ writeFileSync(
 );
 writeFileSync(
   path.join(runDir, "score.md"),
-  renderReport({ meta, judgeId: judge?.id ?? null, splits, scores, judgeLog, missingOutputs })
+  renderReport({ meta, unscoredFields, judgeId: judge?.id ?? null, splits, scores, judgeLog, missingOutputs })
 );
 
 const fmt = (v: number | null) => (v === null ? "–" : `${(v * 100).toFixed(1)}%`);
@@ -88,6 +99,7 @@ for (const [name, s] of Object.entries(splits)) {
       `형식 오류 ${fmt(s.formatIssueRate.value)} | 3인칭 ${fmt(s.thirdPersonRate.value)}`
   );
 }
+if (unscoredFields.length) console.log(`채점 제외 필드: ${unscoredFields.join(", ")}`);
 if (splits.human.cases === 0) console.log("※ 검토 완료(human) 케이스가 0개라 확정 점수는 없다. 위 값은 초안 기준 참고치.");
 const counts = judgeLog.reduce<Record<string, number>>((a, l) => ((a[l.status] = (a[l.status] ?? 0) + 1), a), {});
 console.log(`판정: ${JSON.stringify(counts)} → ${path.relative(root, path.join(runDir, "score.md"))}`);

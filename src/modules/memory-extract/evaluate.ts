@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { checkFormat } from "./run.ts";
-import type { RunCaseOutput } from "./run.ts";
+import type { RunCaseOutput, UnscoredField } from "./run.ts";
 import { judgeCacheKey, sanitizeJudgeResult } from "./judge.ts";
 import type { Judge, JudgeRequest, JudgeResult } from "./judge.ts";
 import { scoreCase } from "./score.ts";
@@ -21,6 +21,8 @@ export type EvaluateOptions = {
   /** 판정 캐시 폴더. 같은 입력이면 다시 호출하지 않는다. */
   cacheDir?: string;
   concurrency?: number;
+  /** 채점에서 뺄 필드 (RunMeta.unscoredFields) */
+  unscoredFields?: readonly UnscoredField[];
 };
 
 export async function evaluate(
@@ -34,7 +36,7 @@ export async function evaluate(
 
   const tasks = goldens.map((g) => async () => {
     const run = outputs.get(g.id);
-    if (!run || checkFormat(run, g.input.messages).some((f) => f.kind === "parse")) {
+    if (!run || checkFormat(run, g.input.messages, opts.unscoredFields).some((f) => f.kind === "parse")) {
       judgeLog.push({ caseId: g.id, status: "skipped-parse" });
       return;
     }
@@ -75,7 +77,7 @@ export async function evaluate(
   await runPool(tasks, opts.concurrency ?? 4);
 
   judgeLog.sort((a, b) => a.caseId.localeCompare(b.caseId));
-  const scores = goldens.map((g) => scoreCase(g, outputs.get(g.id), judged.get(g.id) ?? null));
+  const scores = goldens.map((g) => scoreCase(g, outputs.get(g.id), judged.get(g.id) ?? null, opts.unscoredFields));
   const missingOutputs = goldens.filter((g) => !outputs.has(g.id)).map((g) => g.id);
   return { scores, judgeLog, missingOutputs };
 }

@@ -2,7 +2,7 @@
 //   recall, precision, mustNot 위반  ← 의미 판정(JudgeResult)
 //   attribution, 형식 오류, 시점 위반 ← 규칙
 import { checkFormat, isThirdPersonBot, subjectKey } from "./run.ts";
-import type { FormatIssue, RunCaseOutput } from "./run.ts";
+import type { FormatIssue, RunCaseOutput, UnscoredField } from "./run.ts";
 import type { JudgeResult } from "./judge.ts";
 import type { ExtractedMemory, GoldenCase } from "./types.ts";
 
@@ -44,11 +44,16 @@ export type CaseScore = {
   };
 };
 
-export function scoreCase(golden: GoldenCase, run: RunCaseOutput | undefined, judged: JudgeResult | null): CaseScore {
+export function scoreCase(
+  golden: GoldenCase,
+  run: RunCaseOutput | undefined,
+  judged: JudgeResult | null,
+  unscored: readonly UnscoredField[] = []
+): CaseScore {
   const botName = golden.input.bot.name;
   const missing: RunCaseOutput = { caseId: golden.id, raw: "", output: null, error: "결과 파일 없음" };
   const r = run ?? missing;
-  const formatIssues = checkFormat(r, golden.input.messages);
+  const formatIssues = checkFormat(r, golden.input.messages, unscored);
   const parseFailed = formatIssues.some((f) => f.kind === "parse");
   const memories: ExtractedMemory[] = parseFailed ? [] : (r.output?.memories ?? []);
 

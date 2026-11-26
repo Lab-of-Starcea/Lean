@@ -71,14 +71,15 @@ Erica와 달라진 점:
 
 ```
 data/runs/memory-extract/<runId>/        (git 제외)
-  meta.json               { runId, system, model, promptVersion, createdAt }
+  meta.json               { runId, system, model, promptVersion, createdAt, unscoredFields? }
   outputs/<caseId>.json   { caseId, raw, output: ExtractOutput | null, error? }
   score.json, score.md    채점기가 쓴다
 ```
 
 - `raw`는 모델 원문 응답이다. 파싱이 실패해도 항상 남긴다.
 - `output`은 응답을 `ExtractOutput`으로 바꾼 것이다. JSON 파싱 자체가 실패하면 `null`과 `error`.
-- Erica처럼 다른 형식으로 답하는 시스템은 실행 스크립트가 변환해서 넣는다. 없는 필드(Erica의 `evidence`)는 빈 배열로 둔다. 형식 오류로 집계되며, 비교 보고에서 따로 표시한다.
+- Erica처럼 다른 형식으로 답하는 시스템은 실행 스크립트가 변환해서 넣는다. 그 시스템이 내지 않아 기본값으로 채운 필드는 `unscoredFields`에 적는다 (Erica: `["evidence", "category"]`, 각각 빈 배열과 `"event"`로 채움). 적힌 필드는 형식 오류에 넣지 않고, 보고서 머리에 "채점 제외 필드"로 표시한다. meta.json을 고치지 않고 `--unscored evidence,category`로 줘도 된다.
+- category는 원래 점수 항목이 아니다. 형식 검사(허용된 값인지)에만 쓰인다.
 
 ## 채점 (`score.ts`, `pnpm score:memory-extract <runId>`)
 
