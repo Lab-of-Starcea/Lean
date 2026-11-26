@@ -60,6 +60,9 @@ HIG는 시스템 색을 하드코딩하지 말라고 한다(OS마다 바뀜). �
 
 ## 4. 글꼴
 
+> **Lean 결정 (2026-11-26)**: 기본 글꼴은 seori.info와 같은 **온글잎 콘콘체**로 한다. 아래 시스템 글꼴 스택은 그 뒤의 대체 글꼴로 둔다.
+> 손글씨체라서 본문은 15px 정도로 키운다. 파일은 저장소에 넣지 않으며, 설치·배치 방법은 `assets/fonts/README.md`에 있다.
+
 - 시스템 글꼴 스택: `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif`. 고정폭이 필요하면 `ui-monospace, "SF Mono", Menlo`.
 - macOS 기본 크기는 **13pt**이고 최소는 10pt다. Dynamic Type은 없다.
 

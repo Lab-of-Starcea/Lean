@@ -59,11 +59,17 @@
   }
 }
 
+/* seori.info 글꼴 (온글잎 콘콘체). 설치돼 있으면 그걸 쓰고, 아니면 assets/fonts/ 의 파일, 둘 다 없으면 시스템 글꼴. */
+@font-face {
+  font-family: "Seori";
+  src: local("온글잎 콘콘체"), local("Ownglyph corncorn"), local("Ownglyph corncorn Regular"), local("OwnglyphCorncorn-Rg"), url("/assets/fonts/brand");
+  font-display: swap;
+}
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
   background: var(--content); color: var(--label);
-  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif;
+  font: 15px/1.4 "Seori", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif;
   -webkit-font-smoothing: antialiased; font-feature-settings: "tnum";
 }
 button, input, select, textarea { font: inherit; color: inherit; }
