@@ -31,6 +31,7 @@ src/modules/<모듈>/*.ts           구현과 테스트 (*.test.ts, node:test)
 scripts/<모듈>/*.ts               샘플링, 검증, 검토 도구
 data/README.md                    스냅샷 출처, sha256, 테이블 행 수
 assets/brand/                     Lean 로고 (확정). 새로 만드는 페이지·프로그램에는 이 로고를 넣는다
+docs/design/macos-native-ui.md    웹 도구 UI 기준 (macOS 네이티브 느낌: 소스 리스트·인스펙터, 시스템 색·글꼴)
 ```
 
 ## 실행
