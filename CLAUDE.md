@@ -43,6 +43,7 @@ pnpm test                         # node:test
 pnpm sample:memory-extract        # 골든셋 초안 구간 샘플링 (seed 고정, 기존 파일 안 덮어씀)
 pnpm validate:memory-extract      # 골든셋 형식 검증 + 검토 진행률
 pnpm review:memory-extract        # 검토용 마크다운 생성 (data/golden/memory-extract-review.md)
+pnpm score:memory-extract <runId> # 실행 결과 채점 (data/runs/memory-extract/<runId>/score.md, --no-judge면 규칙 항목만)
 ```
 
 ## 모듈 로드맵과 현황
@@ -50,7 +51,8 @@ pnpm review:memory-extract        # 검토용 마크다운 생성 (data/golden/m
 1. **기억 추출 (memory-extract)** ← 진행 중
    - 1a 대화 → 기억 후보 / 1b 기존 기억과 비교·갱신 / 1c 요약 — 셋을 분리해서 각각 측정
    - 완료: 1a 스펙, 구간 분할(`windows.ts`), 골든셋 초안 40개(라벨 초안, 기대 기억 23 · 빈 구간 26 · 함정 187), 라벨링 기준 6개 확정
-   - 남음: 골든셋 사람 검토(웹 검토 앱: `scripts/memory-extract/review-server.ts`는 있음, `review-app.html` 화면은 미작성) → Erica 기준선 재실행 → 채점기 → Lean v1 프롬프트
+   - 남음: 골든셋 사람 검토(웹 검토 앱: `scripts/memory-extract/review-server.ts`는 있음, `review-app.html` 화면은 미작성) → Erica 기준선 재실행 → Lean v1 프롬프트
+   - 채점기: `score.ts`·`judge.ts`·`evaluate.ts` (실행 결과 형식과 채점 정의는 SPEC.md). 판정기 정확도 검증은 남음
 2. 기억 검색 — `memory_recall_traces` 9,080건으로 평가 가능
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성

@@ -65,6 +65,44 @@ Erica와 달라진 점:
 | 형식 오류 | JSON 파싱 실패, evidence가 구간 밖 id | 규칙 |
 | 시점 위반 | 캐릭터를 3인칭으로 서술 ("서리는 ~") | 규칙 + 판정 |
 
+## 실행 결과 형식
+
+기준선(Erica)과 Lean 프롬프트 모두 같은 형식으로 남기고, 채점기는 이것만 읽는다 (`run.ts`).
+
+```
+data/runs/memory-extract/<runId>/        (git 제외)
+  meta.json               { runId, system, model, promptVersion, createdAt }
+  outputs/<caseId>.json   { caseId, raw, output: ExtractOutput | null, error? }
+  score.json, score.md    채점기가 쓴다
+```
+
+- `raw`는 모델 원문 응답이다. 파싱이 실패해도 항상 남긴다.
+- `output`은 응답을 `ExtractOutput`으로 바꾼 것이다. JSON 파싱 자체가 실패하면 `null`과 `error`.
+- Erica처럼 다른 형식으로 답하는 시스템은 실행 스크립트가 변환해서 넣는다. 없는 필드(Erica의 `evidence`)는 빈 배열로 둔다. 형식 오류로 집계되며, 비교 보고에서 따로 표시한다.
+
+## 채점 (`score.ts`, `pnpm score:memory-extract <runId>`)
+
+LLM 판정기는 케이스마다 한 번 호출되어 **대응 관계만** 판정한다. 점수 계산은 코드가 한다.
+- `matches`: expected ↔ 추출 기억 1:1 매칭 (내용만 본다. subject·importance는 규칙으로 따로 잰다)
+- `mustNotHits`: 함정에 걸린 추출 기억
+- `extras`: 매칭되지 않은 추출 기억마다 `acceptable` / `duplicate` / `reject`
+
+| 항목 | 계산 (전체 기억 수 기준 마이크로 평균) |
+|---|---|
+| recall | 매칭된 expected / 전체 expected. 파싱 실패 케이스의 expected는 놓친 것으로 센다 |
+| precision | (매칭 + acceptable) / 추출 수. 참고로 acceptable을 뺀 엄격 precision도 낸다 |
+| attribution | 매칭 쌍 중 subject가 expected의 `subjectUserKey`와 같은 비율 (`self`는 항상 틀림) |
+| mustNot 위반 | 걸린 mustNot 항목 수 (항목당 1번) |
+| 형식 오류 | 파싱 실패 케이스 수, 형식 오류가 있는 기억 비율 (evidence 없음·구간 밖 id, 구간에 없는 userKey, 필드 값 오류) |
+| 시점 위반 | 캐릭터 이름 + 조사(은/는/이/가/의/에게/한테/도)로 서술한 기억 비율. 규칙만 쓴다 |
+| (참고) importance 범위 | 매칭 쌍 중 importance가 `importanceRange` 안인 비율 |
+| (참고) 빈 구간 정답 | expected가 빈 구간에서 아무것도 뽑지 않은 비율 |
+
+- **확정 점수는 `labeledBy: "human"` 케이스만으로 낸다.** 초안 포함 점수는 참고치로 따로 보인다.
+- 판정 결과는 `data/runs/memory-extract/.judge-cache/`에 캐시한다. 키는 판정기·판정 버전(`JUDGE_VERSION`)·대화·expected·mustNot·추출 기억이다. 골든셋 검토로 라벨이 바뀐 케이스만 다시 판정된다.
+- 판정기 없이(`--no-judge`) 돌리면 규칙 항목만 나온다. 빈 출력과 파싱 실패 케이스는 판정기 없이도 확정된다.
+- 판정기 자체의 정확도는 아직 재지 않았다. 사람 검토가 끝난 케이스로 판정 결과를 표본 검토해서 기록한다.
+
 ## 골든셋 형식
 
 `data/golden/memory-extract/*.json` (실제 대화 포함 → git 제외)

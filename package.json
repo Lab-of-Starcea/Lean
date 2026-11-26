@@ -10,10 +10,14 @@
     "test": "node --test --disable-warning=ExperimentalWarning 'src/**/*.test.ts'",
     "sample:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/sample-windows.ts",
     "validate:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/validate-golden.ts",
-    "review:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/review-sheet.ts"
+    "review:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/review-sheet.ts",
+    "score:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/score.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0"
   }
 }

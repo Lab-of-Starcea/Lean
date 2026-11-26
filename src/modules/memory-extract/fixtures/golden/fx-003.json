@@ -1,0 +1,16 @@
+{
+  "id": "fx-003",
+  "source": { "snapshot": "fixture", "chatId": "fx-chat-3", "fromMessageId": "h1", "toMessageId": "h2" },
+  "input": {
+    "bot": { "name": "서리" },
+    "messages": [
+      { "id": "h1", "role": "user", "author": "별", "userKey": "test:byeol", "content": "나 다음 주 금요일에 기말고사야", "createdAt": "2026-09-14T03:00:00.000Z" },
+      { "id": "h2", "role": "assistant", "author": "서리", "content": "화이팅!", "createdAt": "2026-09-14T03:00:05.000Z" }
+    ]
+  },
+  "expected": [
+    { "subjectUserKey": "test:byeol", "content": "별은 2026-09-25경 기말고사가 있다.", "importanceRange": [3, 4] }
+  ],
+  "mustNot": [],
+  "labeledBy": "draft"
+}
