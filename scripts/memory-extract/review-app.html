@@ -11,15 +11,20 @@
 /* ---------- 시스템 색 (macOS semantic colors 근사값) ---------- */
 :root {
   color-scheme: light dark;
+  accent-color: #c13584;
   --label: rgba(0, 0, 0, .85);
   --label-2: rgba(0, 0, 0, .5);
   --label-3: rgba(0, 0, 0, .26);
   --separator: rgba(0, 0, 0, .1);
   --fill: rgba(0, 0, 0, .05);
   --fill-2: rgba(0, 0, 0, .08);
-  --accent: #007aff;
-  --accent-text: #0068da;
-  --selection: rgb(0, 99, 225);
+  /* 인스타그램 색조: 보라 → 자홍 → 분홍 → 주황 → 노랑. 흰 글자가 올라가는 곳은 보라~자홍(대비 4.7 이상)만 쓴다. */
+  --ig-purple: #833ab4; --ig-magenta: #c13584; --ig-pink: #d62976; --ig-orange: #f56040; --ig-yellow: #fcaf45;
+  --ig-strong: linear-gradient(135deg, var(--ig-purple), var(--ig-magenta) 55%, var(--ig-pink));
+  --ig-full: linear-gradient(90deg, var(--ig-purple), var(--ig-magenta), var(--ig-pink), var(--ig-orange), var(--ig-yellow));
+  --accent: #c13584;
+  --accent-text: #c13584;
+  --selection: var(--ig-strong);
   --red: #ff3b30; --orange: #ff9500; --green: #28cd41;
   --toolbar: #f6f6f6;
   --sidebar: rgba(232, 232, 235, .92);
@@ -27,11 +32,11 @@
   --inspector: #f5f5f7;
   --group: #ffffff;
   --bubble: #e9e9eb;
-  --bubble-me: #007aff;
+  --bubble-me: var(--ig-strong);
   --control: #ffffff;
   --control-border: rgba(0, 0, 0, .12);
   --shadow: 0 .5px 1px rgba(0, 0, 0, .12);
-  --highlight: rgba(255, 204, 0, .45);
+  --highlight: rgba(252, 175, 69, .45);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -41,9 +46,8 @@
     --separator: rgba(255, 255, 255, .1);
     --fill: rgba(255, 255, 255, .06);
     --fill-2: rgba(255, 255, 255, .1);
-    --accent: #0a84ff;
-    --accent-text: #4aa3ff;
-    --selection: rgb(0, 88, 208);
+    --accent: #ea5d9b;
+    --accent-text: #ea5d9b;
     --red: #ff453a; --orange: #ff9f0a; --green: #32d74b;
     --toolbar: #2c2c2e;
     --sidebar: rgba(40, 40, 42, .94);
@@ -51,11 +55,10 @@
     --inspector: #252527;
     --group: #303032;
     --bubble: #3a3a3c;
-    --bubble-me: #0a84ff;
     --control: #4a4a4c;
     --control-border: rgba(255, 255, 255, .08);
     --shadow: 0 .5px 1px rgba(0, 0, 0, .4);
-    --highlight: rgba(255, 214, 10, .35);
+    --highlight: rgba(252, 175, 69, .35);
   }
 }
 
@@ -84,7 +87,7 @@ svg.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor;
   box-shadow: var(--shadow); cursor: default; white-space: nowrap; font-size: 13px;
 }
 .btn:active { filter: brightness(.95); }
-.btn.default { background: var(--accent); color: #fff; border-color: transparent; }
+.btn.default { background: var(--ig-strong); color: #fff; border-color: transparent; }
 .btn:disabled { opacity: .4; }
 .icon-btn {
   display: inline-grid; place-items: center; width: 26px; height: 24px; border: 0; border-radius: 6px;
@@ -142,7 +145,8 @@ svg.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor;
 .sidebar li.sel .count, .sidebar li.sel .state { color: rgba(255, 255, 255, .8); }
 .progress { padding: 0 18px 4px; }
 .progress .track { height: 4px; border-radius: 2px; background: var(--fill-2); overflow: hidden; }
-.progress .track i { display: block; height: 100%; background: var(--accent); }
+.progress .track i { display: block; height: 100%; background: var(--ig-full); background-size: 100cqw 100%; }
+.progress .track { container-type: inline-size; }
 
 /* 콘텐츠 (대화) */
 .content { overflow: auto; background: var(--content); display: flex; flex-direction: column; }
