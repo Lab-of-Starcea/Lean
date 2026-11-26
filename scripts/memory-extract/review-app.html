@@ -130,42 +130,27 @@ aside { border-left: 1px solid var(--line); background: var(--panel); display: f
 .cheat b { font-weight: 600; }
 .cheat ol, .cheat ul { margin: 4px 0; padding-left: 18px; }
 
-/* 쉬운 화면: 한 번에 하나만 묻는다 */
-#easy { display: none; }
-.app.easy { grid-template-columns: minmax(0, 1fr) 460px; }
-.app.easy nav, .app.easy aside, .app.easy .keys, .app.easy #openGuide { display: none; }
-.app.easy #easy { display: flex; }
-.app.easy .msg .key, .app.easy .findbar, .app.easy .casehead .small, .app.easy .casehead .badge, .app.easy .speakers { display: none; }
-.app.easy main { font-size: 16px; }
-.app.easy .msg { grid-template-columns: 44px minmax(0, 1fr); }
-.app.easy .msg .n { display: none; }
-.easypanel { flex-direction: column; gap: 16px; border-left: 1px solid var(--line); background: var(--panel); padding: 20px; overflow: auto; font-size: 16px; }
-.easypanel .where { font-size: 14px; color: var(--muted); }
-.easypanel .q { font-size: 20px; font-weight: 700; margin: 0; line-height: 1.4; }
-.easypanel .help { font-size: 14px; color: var(--muted); margin: 0; }
-.easypanel .answers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.easypanel .answers li { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; font-size: 17px; }
-.easypanel .answers li .who { display: block; font-size: 13px; color: var(--muted); margin-bottom: 2px; }
-.easypanel .answers li.none { background: var(--bg); color: var(--muted); }
-.easypanel .big { display: flex; flex-direction: column; gap: 10px; }
-.easypanel .big button { font-size: 18px; padding: 14px; border-radius: 10px; }
-.easypanel .big .yes { background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 700; }
-.easypanel .big .fix { background: var(--panel); border: 2px solid var(--accent); color: var(--accent); font-weight: 700; }
-.easypanel .later { align-self: center; font-size: 14px; }
-.easypanel .msgline { font-size: 15px; min-height: 22px; }
-.easypanel details { font-size: 14px; }
-.easypanel details summary { cursor: pointer; color: var(--muted); }
-.easypanel details ul { padding-left: 18px; }
-.easypanel .finish { text-align: center; padding: 40px 0; font-size: 20px; font-weight: 700; }
-.modebtn { font-weight: 600; }
+/* 안내·구역 */
+.guide-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: 13px; }
+.guide-card.draft { background: var(--warn-soft); border-color: var(--warn); }
+.guide-card.human { background: var(--ok-soft); border-color: var(--ok); }
+.guide-card b { display: block; font-size: 14px; margin-bottom: 4px; }
+.guide-card ol { margin: 4px 0 0; padding-left: 18px; }
+.section { border-top: 1px solid var(--line); padding-top: 12px; }
+.section h3 .num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; }
+.section h3 .field { font: 11px ui-monospace, monospace; color: var(--muted); font-weight: 400; }
+.section .sub { font-size: 12px; color: var(--muted); margin: -2px 0 8px; }
+.item .who-sel { font-weight: 600; }
+details.hints > summary { cursor: pointer; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.msg.dim { opacity: .35; }
+.msg.focus { border-color: var(--accent); }
+nav li .lab { font-size: 10px; padding: 0 5px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); }
+nav li .lab.human { border-color: var(--ok); color: var(--ok); }
+.foot .fixlist { font-size: 12px; color: var(--bad); margin: 0; padding-left: 16px; }
 
 @media (max-width: 1100px) {
   .app { grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
   aside { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); max-height: 55vh; }
-}
-@media (max-width: 1100px) {
-  .app.easy { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; height: auto; min-height: 100vh; }
-  .app.easy .easypanel { border-left: 0; border-top: 1px solid var(--line); }
 }
 @media (max-width: 700px) {
   .app { display: block; height: auto; }
@@ -188,7 +173,6 @@ aside { border-left: 1px solid var(--line); background: var(--panel); display: f
     </div>
     <span class="small muted keys"><kbd>J</kbd>/<kbd>K</kbd> 이동 · <kbd>/</kbd> 검색 · <kbd>⌘S</kbd> 저장 · <kbd>⌘↵</kbd> 검토 완료</span>
     <button id="openGuide">라벨링 기준</button>
-    <button id="modeBtn" class="modebtn">자세한 화면</button>
   </header>
 
   <nav>
@@ -206,16 +190,14 @@ aside { border-left: 1px solid var(--line); background: var(--panel); display: f
     <div class="editor" id="editor"></div>
     <div class="foot">
       <div class="btns">
-        <button id="saveDraft">저장 (초안 유지)</button>
-        <button id="saveHuman" class="done">검토 완료로 저장</button>
+        <button id="saveDraft" title="검토 상태는 그대로 두고 저장 (⌘S)">임시 저장</button>
+        <button id="saveHuman" class="done" title="⌘↵">✓ 검토 완료하고 다음으로</button>
         <button id="revert" class="ghost">되돌리기</button>
         <span style="margin-left:auto" id="labelBadge"></span>
       </div>
       <div class="status" id="status"></div>
     </div>
   </aside>
-
-  <section id="easy" class="easypanel"></section>
 </div>
 
 <div class="drawer" id="guide">
@@ -233,7 +215,6 @@ const S = {
   dirty: false,
   filter: "all",
   find: "",
-  mode: (() => { try { return localStorage.getItem("reviewMode") || "easy"; } catch { return "easy"; } })(),
 };
 
 // ---------- DOM 도우미 (모든 텍스트는 textContent로만 넣는다) ----------
@@ -279,6 +260,7 @@ function validate(g, d) {
 function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 
 // ---------- 표시 도우미 ----------
+const IMP = { 1: "1 · 기억할 가치 거의 없음", 2: "2 · 잠정적", 3: "3 · 안정적 사실", 4: "4 · 지속 선호·관계·경계", 5: "5 · 정체성·장기 약속" };
 const WD = ["일", "월", "화", "수", "목", "금", "토"];
 function localParts(iso) {
   const d = new Date(iso);
@@ -324,6 +306,7 @@ function renderList() {
     ul.append(h("li", { class: i === S.cur ? "cur" : "", onclick: () => go(i), title: g.notes || "" },
       h("span", { class: `dot ${dirty ? "dirty" : g.labeledBy === "human" ? "human" : ""}` }),
       h("span", { class: "id" }, g.id),
+      h("span", { class: `lab ${g.labeledBy}` }, g.labeledBy === "human" ? "완료" : "초안"),
       h("span", { class: "meta" }, `기억 ${g.expected.length} · 함정 ${g.mustNot.length}`)
     ));
   });
@@ -331,6 +314,23 @@ function renderList() {
   $("bar").style.width = S.cases.length ? `${(done / S.cases.length) * 100}%` : "0";
   $("progressText").textContent = `검토 완료 ${done} / ${S.cases.length}`;
   document.querySelectorAll(".filters button").forEach((b) => b.classList.toggle("on", b.dataset.f === S.filter));
+}
+
+// ---------- 화자 강조 ----------
+function focusSpeaker(key) {
+  S.focusKey = S.focusKey === key ? undefined : key;
+  applyFocus();
+  const first = document.querySelector(".msg.focus");
+  if (first) first.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+function applyFocus() {
+  const g = S.cases[S.cur]?.golden; if (!g) return;
+  g.input.messages.forEach((m, i) => {
+    const el = $(`m-${i}`); if (!el) return;
+    const on = S.focusKey !== undefined && (S.focusKey === null ? true : m.userKey === S.focusKey);
+    el.classList.toggle("focus", S.focusKey !== undefined && on && m.role === "user");
+    el.classList.toggle("dim", S.focusKey !== undefined && !on && S.focusKey !== null);
+  });
 }
 
 // ---------- 대화 ----------
@@ -351,7 +351,7 @@ function renderConvo() {
     ),
     h("div", { class: "speakers" },
       h("span", { class: "chip", style: "background:var(--bot);border-color:var(--bot-line)" }, `${g.input.bot.name} (캐릭터)`),
-      sp.map((s) => h("span", { class: "chip", title: s.key }, `${s.name} · ${s.count}`))
+      sp.map((s) => h("button", { class: "chip", title: `${s.key}\n누르면 이 사람 말만 강조`, onclick: () => focusSpeaker(s.key) }, `🔍 ${s.name} · ${s.count}`))
     ),
     h("div", { class: "findbar" },
       h("input", { id: "find", type: "search", placeholder: "대화에서 찾기 (/)", value: S.find, oninput: (e) => { S.find = e.target.value; renderMessages(); } }),
@@ -386,6 +386,7 @@ function renderMessages() {
     ));
   });
   $("findCount").textContent = S.find ? `${hits}개 메시지` : "";
+  applyFocus();
 }
 
 // ---------- 편집 ----------
@@ -411,35 +412,40 @@ function renderEditor(keepFocus) {
   const scroll = ed.scrollTop;
 
   const subjOptions = (cur) => [
-    ...sp.map((s) => h("option", { value: s.key, selected: cur === s.key }, `${s.name}  (${s.key})`)),
-    h("option", { value: "__channel", selected: cur === null }, "채널 전체 (null)"),
+    ...sp.map((s) => h("option", { value: s.key, selected: cur === s.key, title: s.key }, `${s.name}에 대한 기억`)),
+    h("option", { value: "__channel", selected: cur === null }, "채널 모두에 대한 기억"),
     ...(cur !== null && !sp.some((s) => s.key === cur) ? [h("option", { value: cur, selected: true }, `⚠ 구간에 없음: ${cur}`)] : []),
   ];
   const impSel = (val, onPick, k) => h("select", { class: "imp", "data-k": k, onchange: (e) => onPick(Number(e.target.value)) },
-    [1, 2, 3, 4, 5].map((n) => h("option", { value: n, selected: n === val }, n)));
+    [1, 2, 3, 4, 5].map((n) => h("option", { value: n, selected: n === val, title: IMP[n] }, n)));
 
   const expItems = d.expected.map((e, i) => {
     const iv = v.perItem[i];
     return h("div", { class: `item${iv.err.length ? " err" : ""}` },
       h("div", { class: "row" },
-        h("select", { class: "subj", "data-k": `es${i}`, onchange: (ev) => { e.subjectUserKey = ev.target.value === "__channel" ? null : ev.target.value; change(); } }, subjOptions(e.subjectUserKey)),
-        h("span", { class: "small muted" }, "중요도"),
+        h("select", { class: "subj who-sel", "data-k": `es${i}`, onchange: (ev) => { e.subjectUserKey = ev.target.value === "__channel" ? null : ev.target.value; change(); } }, subjOptions(e.subjectUserKey)),
+        h("button", { class: "ghost", title: "이 사람 말만 대화에서 강조", onclick: () => focusSpeaker(e.subjectUserKey) }, "🔍"),
+        h("button", { class: "ghost", title: "삭제", onclick: () => { d.expected.splice(i, 1); change(); } }, "✕")
+      ),
+      h("div", { class: "row" },
+        h("span", { class: "small muted", style: "white-space:nowrap", title: Object.values(IMP).join("\n") }, "중요도"),
         impSel(e.importanceRange[0], (n) => { e.importanceRange = [n, Math.max(n, Math.min(e.importanceRange[1], n + 1))]; change(); }, `el${i}`),
         h("span", { class: "muted" }, "~"),
         impSel(e.importanceRange[1], (n) => { e.importanceRange = [Math.min(n, Math.max(e.importanceRange[0], n - 1)), n]; change(); }, `eh${i}`),
         h("button", { class: "ghost", title: "위로", disabled: i === 0, onclick: () => { move(d.expected, i, -1); change(); } }, "↑"),
-        h("button", { class: "ghost", title: "함정으로 옮기기", onclick: () => { d.expected.splice(i, 1); d.mustNot.push(e.content); change(); } }, "→함정"),
-        h("button", { class: "ghost", title: "삭제", onclick: () => { d.expected.splice(i, 1); change(); } }, "✕")
+        h("span", { style: "flex:1" }),
+        h("button", { class: "ghost", title: "② 기억하면 안 되는 것으로 옮기기", onclick: () => { d.expected.splice(i, 1); d.mustNot.push(e.content); change(); } }, "↓ 안 되는 것으로")
       ),
       h("textarea", { "data-k": `ec${i}`, rows: 2, placeholder: "한 문장, 사실 하나. 캐릭터는 '나', 상대는 표시 이름.", value: e.content, oninput: (ev) => { e.content = ev.target.value; softUpdate(); } }),
       iv.err.length ? h("div", { class: "msgs" }, iv.err.join(" · ")) : null,
-      iv.warn.length ? h("div", { class: "msgs w" }, iv.warn.join(" · ")) : null
+      iv.warn.length ? h("div", { class: "msgs w" }, iv.warn.join(" · ")) : null,
+      h("div", { class: "small muted", style: "margin-top:2px" }, IMP[e.importanceRange[0]] + (e.importanceRange[1] !== e.importanceRange[0] ? ` ~ ${IMP[e.importanceRange[1]]}` : ""))
     );
   });
 
   const mnItems = d.mustNot.map((s, i) => h("div", { class: "mn" },
     h("textarea", { "data-k": `mn${i}`, rows: 1, value: s, oninput: (ev) => { d.mustNot[i] = ev.target.value; softUpdate(); }, style: v.mnErr[i] ? "border-color:var(--bad)" : "" }),
-    h("button", { class: "ghost", title: "기억으로 옮기기", onclick: () => { d.mustNot.splice(i, 1); d.expected.push(newExp(g, s)); change(); } }, "→기억"),
+    h("button", { class: "ghost", title: "① 기억해야 할 것으로 옮기기", onclick: () => { d.mustNot.splice(i, 1); d.expected.push(newExp(g, s)); change(); } }, "↑ 기억으로"),
     h("button", { class: "ghost", title: "삭제", onclick: () => { d.mustNot.splice(i, 1); change(); } }, "✕")
   ));
 
@@ -452,32 +458,37 @@ function renderEditor(keepFocus) {
         const imp = Math.min(5, Math.max(1, hn.importance));
         const key = hn.subjectUserKey !== null && sp.some((s) => s.key === hn.subjectUserKey) ? hn.subjectUserKey : (hn.subjectUserKey === null ? null : sp[0]?.key ?? null);
         d.expected.push({ subjectUserKey: key, content: hn.content, importanceRange: [imp, imp] }); change();
-      } }, "+ 기억으로"),
-      h("button", { onclick: () => { d.mustNot.push(`Erica 후보: ${hn.content}`); change(); } }, "+ 함정으로")
+      } }, "① 기억으로"),
+      h("button", { onclick: () => { d.mustNot.push(`Erica 후보: ${hn.content}`); change(); } }, "② 안 되는 것으로")
     )
   ));
 
   ed.replaceChildren(...[
+    guideCard(g, d),
     cheatSheet(),
     v.global.length ? h("div", { class: "status warn small", style: "margin-bottom:10px" }, v.global.join(" · ")) : null,
     h("div", { class: "section" },
-      h("h3", {}, "기억해야 할 것 (expected)", h("span", { class: "count" }, d.expected.length),
+      h("h3", {}, h("span", { class: "num" }, "1"), "기억해야 할 것", h("span", { class: "count" }, d.expected.length), h("span", { class: "field" }, "expected"),
         h("button", { onclick: () => { d.expected.push(newExp(g, "")); change(); focusLast("ec"); } }, "+ 추가")),
-      expItems.length ? expItems : h("div", { class: "empty" }, "없음 — 기억할 것이 없는 구간이면 빈 배열이 정답입니다.")
+      h("p", { class: "sub" }, "다음 주에 이 사람과 다시 이야기할 때 서리가 알고 있어야 할 사실. 한 문장에 하나씩."),
+      expItems.length ? expItems : h("div", { class: "empty" }, "없음 — 기억할 게 없는 잡담 구간이면 비워 두는 게 정답이에요.")
     ),
     h("div", { class: "section" },
-      h("h3", {}, "함정 (mustNot)", h("span", { class: "count" }, d.mustNot.length),
+      h("h3", {}, h("span", { class: "num" }, "2"), "기억하면 안 되는 것", h("span", { class: "count" }, d.mustNot.length), h("span", { class: "field" }, "mustNot"),
         h("button", { onclick: () => { d.mustNot.push(""); change(); focusLast("mn"); } }, "+ 추가")),
+      h("p", { class: "sub" }, "대화에 나왔지만 뽑으면 틀린 것 (장난, 그 순간 기분, 서리가 못 하는 행동, 민감정보 등). 짧게 적어요."),
       mnItems.length ? mnItems : h("div", { class: "empty" }, "없음")
     ),
     h("div", { class: "section" },
-      h("h3", {}, "메모 (notes)"),
+      h("h3", {}, "메모", h("span", { class: "field" }, "notes")),
       h("textarea", { "data-k": "notes", rows: 3, placeholder: "판단이 애매했던 이유를 한두 문장으로", value: d.notes, oninput: (ev) => { d.notes = ev.target.value; softUpdate(); } })
     ),
     h("div", { class: "section" },
-      h("h3", {}, "Erica가 뽑았던 후보", h("span", { class: "count" }, (g.ericaHints || []).length)),
-      h("div", { class: "small muted", style: "margin-bottom:6px" }, "정답이 아닙니다 (383개 중 379개 자동 승인). 맞으면 다듬어 기억으로, 기준에 어긋나면 함정으로. 다른 시간대 대화가 근거면 무시."),
-      hints.length ? hints : h("div", { class: "empty" }, "없음")
+      h("details", { class: "hints", open: readPref("hintsOpen") === "1", ontoggle: (e) => writePref("hintsOpen", e.target.open ? "1" : "0") },
+        h("summary", {}, `참고: 예전 Erica가 뽑았던 후보 ${(g.ericaHints || []).length}개`),
+        h("div", { class: "small muted", style: "margin-bottom:6px" }, "정답이 아니에요 (383개 중 379개가 자동 승인됨). 맞으면 ①로, 기준에 어긋나면 ②로 옮겨요. 다른 시간대 대화가 근거면 무시."),
+        hints.length ? hints : h("div", { class: "empty" }, "없음")
+      )
     ),
   ].filter(Boolean));
 
@@ -515,9 +526,25 @@ function autosize() {
 }
 document.addEventListener("input", (e) => { if (e.target.tagName === "TEXTAREA") { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + 2 + "px"; } });
 
+function readPref(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function writePref(k, v) { try { localStorage.setItem(k, v); } catch {} }
+function guideCard(g, d) {
+  if (g.labeledBy === "human" && !S.dirty) {
+    return h("div", { class: "guide-card human" }, h("b", {}, "검토를 마친 케이스예요"), "고칠 게 있으면 고친 뒤 다시 [검토 완료]를 누르면 됩니다.");
+  }
+  return h("div", { class: "guide-card draft" },
+    h("b", {}, "아래는 AI가 쓴 초안이에요. 맞는지 확인해 주세요."),
+    h("ol", {},
+      h("li", {}, "가운데 대화를 읽어요. 사람 이름 옆 🔍를 누르면 그 사람 말만 강조돼요."),
+      h("li", {}, "① 기억해야 할 것, ② 기억하면 안 되는 것이 맞는지 보고, 틀리면 고치거나 지워요."),
+      h("li", {}, "다 됐으면 맨 아래 [✓ 검토 완료하고 다음으로]를 눌러요.")
+    )
+  );
+}
+
 function cheatSheet() {
-  return h("details", { class: "cheat", open: localStorage.getItem("cheatOpen") !== "0", ontoggle: (e) => { try { localStorage.setItem("cheatOpen", e.target.open ? "1" : "0"); } catch {} } },
-    h("summary", {}, h("b", {}, "기준 요약"), " — ", h("span", { class: "muted" }, "\"다음 주에 다시 이야기할 때 알고 있어야 할 것\"")),
+  return h("details", { class: "cheat", open: readPref("cheatOpen") === "1", ontoggle: (e) => writePref("cheatOpen", e.target.open ? "1" : "0") },
+    h("summary", {}, h("b", {}, "판단 기준 요약 (펼치기)"), " — ", h("span", { class: "muted" }, "\"다음 주에 다시 이야기할 때 알고 있어야 할 것\"")),
     h("ul", {},
       h("li", {}, h("b", {}, "기억: "), "진지하게 밝힌 안정적 사실, 지속 선호, 합의된 별명·호칭·말투, 날짜 있는 계획, 명시한 경계, 채널 공유 사건(채널 전체)"),
       h("li", {}, h("b", {}, "함정: "), "인사·도배·밈, 순간 상태, 캐릭터가 못 하는 행동, 농담을 사실로, 민감정보, 제3자 사적 정보, 캐릭터 대사 옮겨 적기, 한 번 스친 사소한 것"),
@@ -544,13 +571,12 @@ function updateFoot() {
   $("saveHuman").disabled = !has || v.errCount > 0;
   $("revert").disabled = !S.dirty;
   $("labelBadge").replaceChildren(has ? h("span", { class: `badge ${c.golden.labeledBy}` }, c.golden.labeledBy === "human" ? "저장본: 검토 완료" : "저장본: 초안") : "");
-  if (has && v.errCount > 0) status(`고쳐야 할 오류 ${v.errCount}개`, "bad");
+  if (has && v.errCount > 0) status(`저장하려면 빨간 표시 ${v.errCount}곳을 고쳐 주세요.`, "bad");
   else if (S.dirty) status("저장 안 한 변경 있음", "warn");
   else if ($("status").dataset.sticky !== "1") status("", "");
 }
 function status(text, kind, sticky) {
   const el = $("status"); el.textContent = text; el.className = `status ${kind}`; el.dataset.sticky = sticky ? "1" : "";
-  const ez = $("easyMsg"); if (ez && S.mode === "easy") { ez.textContent = text; ez.className = `msgline status ${kind}`; }
 }
 async function save(labeledBy) {
   const c = S.cases[S.cur]; if (!c) return;
@@ -570,7 +596,7 @@ async function save(labeledBy) {
     c.golden = out.golden;
     loadDraft();
     S.dirty = false;
-    renderList(); renderConvo(); renderEditor(); renderEasy();
+    renderList(); renderConvo(); renderEditor();
     status(labeledBy === "human" ? `${c.golden.id} 검토 완료로 저장했습니다.` : `${c.golden.id} 저장했습니다 (초안).`, "ok", true);
     return true;
   } catch (err) {
@@ -592,10 +618,10 @@ function loadDraft() {
 function go(i, keepStatus) {
   if (i < 0 || i >= S.cases.length || i === S.cur) return;
   if (S.dirty && !confirm("저장하지 않은 변경이 있습니다. 버리고 이동할까요?")) return;
-  S.cur = i; S.dirty = false; S.find = "";
+  S.cur = i; S.dirty = false; S.find = ""; S.focusKey = undefined;
   loadDraft();
   history.replaceState(null, "", `#${S.cases[i].golden.id}`);
-  renderList(); renderConvo(); renderEditor(); renderEasy();
+  renderList(); renderConvo(); renderEditor();
   if (!keepStatus) status("", "");
   document.querySelector("nav li.cur")?.scrollIntoView({ block: "nearest" });
 }
@@ -697,71 +723,6 @@ function fatal(msg) {
 window.addEventListener("error", (e) => status(`화면 오류: ${e.message}`, "bad", true));
 window.addEventListener("unhandledrejection", (e) => status(`화면 오류: ${e.reason?.message || e.reason}`, "bad", true));
 
-// ---------- 쉬운 화면 ----------
-function setMode(m) {
-  S.mode = m;
-  try { localStorage.setItem("reviewMode", m); } catch {}
-  document.querySelector(".app").classList.toggle("easy", m === "easy");
-  $("modeBtn").textContent = m === "easy" ? "자세한 화면" : "쉬운 화면으로 돌아가기";
-  renderEasy();
-}
-function nextDraftIndex(from) {
-  const n = S.cases.length;
-  for (let k = 1; k <= n; k++) {
-    const i = (from + k) % n;
-    if (S.cases[i].golden.labeledBy === "draft" && i !== from) return i;
-  }
-  return -1;
-}
-function renderEasy() {
-  const box = $("easy");
-  if (S.mode !== "easy") { box.replaceChildren(); return; }
-  const c = S.cases[S.cur];
-  if (!c) { box.replaceChildren(); return; }
-  const g = c.golden;
-  const total = S.cases.length;
-  const done = S.cases.filter((x) => x.golden.labeledBy === "human").length;
-  if (done === total) {
-    box.replaceChildren(h("div", { class: "finish" }, "다 끝났어요! 🎉", h("div", { class: "help", style: "font-weight:400;margin-top:8px" }, `${total}개 대화를 모두 확인했어요.`)));
-    return;
-  }
-  const v = validate(g, S.draft);
-  const items = S.draft.expected.length
-    ? S.draft.expected.map((e) => h("li", {}, h("span", { class: "who" }, e.subjectUserKey === null ? "여기 있는 모두" : nameOf(g, e.subjectUserKey)), e.content))
-    : [h("li", { class: "none" }, "기억할 것 없음 (그냥 잡담이에요)")];
-  const already = g.labeledBy === "human";
-  box.replaceChildren(
-    h("div", { class: "where" }, `${S.cur + 1}번째 대화 · 확인한 것 ${done} / ${total}개`, already ? " · 이미 확인한 대화예요" : ""),
-    h("p", { class: "help" }, "왼쪽 대화를 읽어 보세요."),
-    h("p", { class: "q" }, `다음에 이 사람을 다시 만났을 때, ${g.input.bot.name}가 기억하고 있으면 좋은 것:`),
-    h("ul", { class: "answers" }, items),
-    h("p", { class: "q", style: "font-size:18px" }, "이게 맞나요?"),
-    h("div", { class: "big" },
-      h("button", { class: "yes", disabled: v.errCount > 0, onclick: easyYes }, "맞아요 → 다음 대화"),
-      h("button", { class: "fix", onclick: () => setMode("detail") }, "고칠래요")
-    ),
-    h("div", { id: "easyMsg", class: "msgline" }, v.errCount > 0 ? "이 답에 고칠 곳이 있어요. [고칠래요]를 눌러 주세요." : ""),
-    h("button", { class: "ghost later", onclick: () => { const n = nextDraftIndex(S.cur); if (n !== -1) go(n); } }, "잘 모르겠어요, 나중에 볼게요"),
-    h("details", {},
-      h("summary", {}, "자세히 보기"),
-      h("p", {}, h("b", {}, "기억하면 안 되는 것"), " (예: 장난, 그 순간 기분, 개인정보)"),
-      S.draft.mustNot.length ? h("ul", {}, S.draft.mustNot.map((x) => h("li", {}, x))) : h("p", { class: "help" }, "없음"),
-      g.notes ? h("p", {}, h("b", {}, "메모: "), g.notes) : null,
-      h("p", { class: "help" }, "고칠 게 있으면 [고칠래요]에서 바꿀 수 있어요.")
-    )
-  );
-}
-async function easyYes() {
-  const from = S.cur;
-  if (await save("human")) {
-    const n = nextDraftIndex(from);
-    if (n !== -1) go(n, true); else renderEasy();
-    status("저장했어요 ✓", "ok", true);
-    $("convo").scrollTop = 0;
-  }
-}
-$("modeBtn").addEventListener("click", () => setMode(S.mode === "easy" ? "detail" : "easy"));
-
 // ---------- 시작 ----------
 (async function init() {
   try {
@@ -776,7 +737,6 @@ $("modeBtn").addEventListener("click", () => setMode(S.mode === "easy" ? "detail
     fatal(`골든셋을 불러오지 못했습니다. ${err.message || err}`);
     return;
   }
-  setMode(S.mode);
   renderList();
   if (!S.cases.length) { $("convo").replaceChildren(h("p", { class: "muted" }, "data/golden/memory-extract/ 에 케이스가 없습니다.")); updateFoot(); return; }
   const fromHash = S.cases.findIndex((c) => `#${c.golden.id}` === location.hash);
