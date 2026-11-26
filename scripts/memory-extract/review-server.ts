@@ -13,6 +13,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.resolve(process.env.GOLDEN_DIR ?? path.join(here, "../../data/golden/memory-extract"));
 const page = path.join(here, "review-app.html");
 const labeling = path.resolve(here, "../../src/modules/memory-extract/LABELING.md");
+const brandDir = path.resolve(here, "../../assets/brand");
+const BRAND_TYPES: Record<string, string> = { ".png": "image/png", ".svg": "image/svg+xml" };
 const PORT = Number(process.env.PORT ?? 4173);
 
 function send(res: import("node:http").ServerResponse, status: number, body: unknown, type = "application/json") {
@@ -31,6 +33,14 @@ createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", `http://localhost:${PORT}`);
     if (req.method === "GET" && url.pathname === "/") {
       return send(res, 200, readFileSync(page, "utf8"), "text/html");
+    }
+    const brand = url.pathname.match(/^\/assets\/brand\/([\w.-]+)$/);
+    if (req.method === "GET" && brand) {
+      const type = BRAND_TYPES[path.extname(brand[1]!)];
+      const file = path.join(brandDir, brand[1]!);
+      if (!type || !existsSync(file)) return send(res, 404, { error: "not found" });
+      res.writeHead(200, { "content-type": type, "cache-control": "max-age=3600" });
+      return res.end(readFileSync(file));
     }
     if (req.method === "GET" && url.pathname === "/api/labeling") {
       return send(res, 200, readFileSync(labeling, "utf8"), "text/markdown");

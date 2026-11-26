@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>골든셋 검토 · 기억 추출</title>
+<link rel="icon" type="image/png" href="/assets/brand/lean-icon.png">
 <!-- 실제 대화가 들어 있으므로 외부 리소스를 하나도 불러오지 않는다. -->
 <style>
 :root {
@@ -38,6 +39,8 @@ kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-
 .app { display: grid; grid-template-columns: 230px minmax(0, 1fr) 460px; grid-template-rows: auto minmax(0, 1fr); height: 100vh; }
 header { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
 header h1 { font-size: 15px; margin: 0; white-space: nowrap; }
+header h1.brand { display: flex; align-items: center; gap: 10px; }
+header h1.brand img { height: 30px; width: auto; display: block; }
 .progress { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .bar { flex: 1; max-width: 320px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .bar > i { display: block; height: 100%; background: var(--ok); }
@@ -178,7 +181,7 @@ aside { border-left: 1px solid var(--line); background: var(--panel); display: f
 <body>
 <div class="app">
   <header>
-    <h1>기억 추출 골든셋 검토</h1>
+    <h1 class="brand"><img src="/assets/brand/lean-logo.png" alt="Lean"><span>골든셋 검토</span></h1>
     <div class="progress">
       <div class="bar"><i id="bar" style="width:0"></i></div>
       <span id="progressText" class="small muted">불러오는 중…</span>

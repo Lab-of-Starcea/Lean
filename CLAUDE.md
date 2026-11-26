@@ -30,6 +30,7 @@ src/modules/<모듈>/LABELING.md    골든셋 라벨링 기준과 확정된 결�
 src/modules/<모듈>/*.ts           구현과 테스트 (*.test.ts, node:test)
 scripts/<모듈>/*.ts               샘플링, 검증, 검토 도구
 data/README.md                    스냅샷 출처, sha256, 테이블 행 수
+assets/brand/                     Lean 로고 (확정). 새로 만드는 페이지·프로그램에는 이 로고를 넣는다
 ```
 
 ## 실행
