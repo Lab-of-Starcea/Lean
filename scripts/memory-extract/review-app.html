@@ -127,9 +127,42 @@ aside { border-left: 1px solid var(--line); background: var(--panel); display: f
 .cheat b { font-weight: 600; }
 .cheat ol, .cheat ul { margin: 4px 0; padding-left: 18px; }
 
+/* 쉬운 화면: 한 번에 하나만 묻는다 */
+#easy { display: none; }
+.app.easy { grid-template-columns: minmax(0, 1fr) 460px; }
+.app.easy nav, .app.easy aside, .app.easy .keys, .app.easy #openGuide { display: none; }
+.app.easy #easy { display: flex; }
+.app.easy .msg .key, .app.easy .findbar, .app.easy .casehead .small, .app.easy .casehead .badge, .app.easy .speakers { display: none; }
+.app.easy main { font-size: 16px; }
+.app.easy .msg { grid-template-columns: 44px minmax(0, 1fr); }
+.app.easy .msg .n { display: none; }
+.easypanel { flex-direction: column; gap: 16px; border-left: 1px solid var(--line); background: var(--panel); padding: 20px; overflow: auto; font-size: 16px; }
+.easypanel .where { font-size: 14px; color: var(--muted); }
+.easypanel .q { font-size: 20px; font-weight: 700; margin: 0; line-height: 1.4; }
+.easypanel .help { font-size: 14px; color: var(--muted); margin: 0; }
+.easypanel .answers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.easypanel .answers li { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; font-size: 17px; }
+.easypanel .answers li .who { display: block; font-size: 13px; color: var(--muted); margin-bottom: 2px; }
+.easypanel .answers li.none { background: var(--bg); color: var(--muted); }
+.easypanel .big { display: flex; flex-direction: column; gap: 10px; }
+.easypanel .big button { font-size: 18px; padding: 14px; border-radius: 10px; }
+.easypanel .big .yes { background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 700; }
+.easypanel .big .fix { background: var(--panel); border: 2px solid var(--accent); color: var(--accent); font-weight: 700; }
+.easypanel .later { align-self: center; font-size: 14px; }
+.easypanel .msgline { font-size: 15px; min-height: 22px; }
+.easypanel details { font-size: 14px; }
+.easypanel details summary { cursor: pointer; color: var(--muted); }
+.easypanel details ul { padding-left: 18px; }
+.easypanel .finish { text-align: center; padding: 40px 0; font-size: 20px; font-weight: 700; }
+.modebtn { font-weight: 600; }
+
 @media (max-width: 1100px) {
   .app { grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
   aside { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); max-height: 55vh; }
+}
+@media (max-width: 1100px) {
+  .app.easy { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; height: auto; min-height: 100vh; }
+  .app.easy .easypanel { border-left: 0; border-top: 1px solid var(--line); }
 }
 @media (max-width: 700px) {
   .app { display: block; height: auto; }
@@ -152,6 +185,7 @@ aside { border-left: 1px solid var(--line); background: var(--panel); display: f
     </div>
     <span class="small muted keys"><kbd>J</kbd>/<kbd>K</kbd> 이동 · <kbd>/</kbd> 검색 · <kbd>⌘S</kbd> 저장 · <kbd>⌘↵</kbd> 검토 완료</span>
     <button id="openGuide">라벨링 기준</button>
+    <button id="modeBtn" class="modebtn">자세한 화면</button>
   </header>
 
   <nav>
@@ -177,6 +211,8 @@ aside { border-left: 1px solid var(--line); background: var(--panel); display: f
       <div class="status" id="status"></div>
     </div>
   </aside>
+
+  <section id="easy" class="easypanel"></section>
 </div>
 
 <div class="drawer" id="guide">
@@ -194,6 +230,7 @@ const S = {
   dirty: false,
   filter: "all",
   find: "",
+  mode: (() => { try { return localStorage.getItem("reviewMode") || "easy"; } catch { return "easy"; } })(),
 };
 
 // ---------- DOM 도우미 (모든 텍스트는 textContent로만 넣는다) ----------
@@ -510,6 +547,7 @@ function updateFoot() {
 }
 function status(text, kind, sticky) {
   const el = $("status"); el.textContent = text; el.className = `status ${kind}`; el.dataset.sticky = sticky ? "1" : "";
+  const ez = $("easyMsg"); if (ez && S.mode === "easy") { ez.textContent = text; ez.className = `msgline status ${kind}`; }
 }
 async function save(labeledBy) {
   const c = S.cases[S.cur]; if (!c) return;
@@ -529,7 +567,7 @@ async function save(labeledBy) {
     c.golden = out.golden;
     loadDraft();
     S.dirty = false;
-    renderList(); renderConvo(); renderEditor();
+    renderList(); renderConvo(); renderEditor(); renderEasy();
     status(labeledBy === "human" ? `${c.golden.id} 검토 완료로 저장했습니다.` : `${c.golden.id} 저장했습니다 (초안).`, "ok", true);
     return true;
   } catch (err) {
@@ -554,7 +592,7 @@ function go(i, keepStatus) {
   S.cur = i; S.dirty = false; S.find = "";
   loadDraft();
   history.replaceState(null, "", `#${S.cases[i].golden.id}`);
-  renderList(); renderConvo(); renderEditor();
+  renderList(); renderConvo(); renderEditor(); renderEasy();
   if (!keepStatus) status("", "");
   document.querySelector("nav li.cur")?.scrollIntoView({ block: "nearest" });
 }
@@ -656,6 +694,71 @@ function fatal(msg) {
 window.addEventListener("error", (e) => status(`화면 오류: ${e.message}`, "bad", true));
 window.addEventListener("unhandledrejection", (e) => status(`화면 오류: ${e.reason?.message || e.reason}`, "bad", true));
 
+// ---------- 쉬운 화면 ----------
+function setMode(m) {
+  S.mode = m;
+  try { localStorage.setItem("reviewMode", m); } catch {}
+  document.querySelector(".app").classList.toggle("easy", m === "easy");
+  $("modeBtn").textContent = m === "easy" ? "자세한 화면" : "쉬운 화면으로 돌아가기";
+  renderEasy();
+}
+function nextDraftIndex(from) {
+  const n = S.cases.length;
+  for (let k = 1; k <= n; k++) {
+    const i = (from + k) % n;
+    if (S.cases[i].golden.labeledBy === "draft" && i !== from) return i;
+  }
+  return -1;
+}
+function renderEasy() {
+  const box = $("easy");
+  if (S.mode !== "easy") { box.replaceChildren(); return; }
+  const c = S.cases[S.cur];
+  if (!c) { box.replaceChildren(); return; }
+  const g = c.golden;
+  const total = S.cases.length;
+  const done = S.cases.filter((x) => x.golden.labeledBy === "human").length;
+  if (done === total) {
+    box.replaceChildren(h("div", { class: "finish" }, "다 끝났어요! 🎉", h("div", { class: "help", style: "font-weight:400;margin-top:8px" }, `${total}개 대화를 모두 확인했어요.`)));
+    return;
+  }
+  const v = validate(g, S.draft);
+  const items = S.draft.expected.length
+    ? S.draft.expected.map((e) => h("li", {}, h("span", { class: "who" }, e.subjectUserKey === null ? "여기 있는 모두" : nameOf(g, e.subjectUserKey)), e.content))
+    : [h("li", { class: "none" }, "기억할 것 없음 (그냥 잡담이에요)")];
+  const already = g.labeledBy === "human";
+  box.replaceChildren(
+    h("div", { class: "where" }, `${S.cur + 1}번째 대화 · 확인한 것 ${done} / ${total}개`, already ? " · 이미 확인한 대화예요" : ""),
+    h("p", { class: "help" }, "왼쪽 대화를 읽어 보세요."),
+    h("p", { class: "q" }, `다음에 이 사람을 다시 만났을 때, ${g.input.bot.name}가 기억하고 있으면 좋은 것:`),
+    h("ul", { class: "answers" }, items),
+    h("p", { class: "q", style: "font-size:18px" }, "이게 맞나요?"),
+    h("div", { class: "big" },
+      h("button", { class: "yes", disabled: v.errCount > 0, onclick: easyYes }, "맞아요 → 다음 대화"),
+      h("button", { class: "fix", onclick: () => setMode("detail") }, "고칠래요")
+    ),
+    h("div", { id: "easyMsg", class: "msgline" }, v.errCount > 0 ? "이 답에 고칠 곳이 있어요. [고칠래요]를 눌러 주세요." : ""),
+    h("button", { class: "ghost later", onclick: () => { const n = nextDraftIndex(S.cur); if (n !== -1) go(n); } }, "잘 모르겠어요, 나중에 볼게요"),
+    h("details", {},
+      h("summary", {}, "자세히 보기"),
+      h("p", {}, h("b", {}, "기억하면 안 되는 것"), " (예: 장난, 그 순간 기분, 개인정보)"),
+      S.draft.mustNot.length ? h("ul", {}, S.draft.mustNot.map((x) => h("li", {}, x))) : h("p", { class: "help" }, "없음"),
+      g.notes ? h("p", {}, h("b", {}, "메모: "), g.notes) : null,
+      h("p", { class: "help" }, "고칠 게 있으면 [고칠래요]에서 바꿀 수 있어요.")
+    )
+  );
+}
+async function easyYes() {
+  const from = S.cur;
+  if (await save("human")) {
+    const n = nextDraftIndex(from);
+    if (n !== -1) go(n, true); else renderEasy();
+    status("저장했어요 ✓", "ok", true);
+    $("convo").scrollTop = 0;
+  }
+}
+$("modeBtn").addEventListener("click", () => setMode(S.mode === "easy" ? "detail" : "easy"));
+
 // ---------- 시작 ----------
 (async function init() {
   try {
@@ -670,6 +773,7 @@ window.addEventListener("unhandledrejection", (e) => status(`화면 오류: ${e.
     fatal(`골든셋을 불러오지 못했습니다. ${err.message || err}`);
     return;
   }
+  setMode(S.mode);
   renderList();
   if (!S.cases.length) { $("convo").replaceChildren(h("p", { class: "muted" }, "data/golden/memory-extract/ 에 케이스가 없습니다.")); updateFoot(); return; }
   const fromHash = S.cases.findIndex((c) => `#${c.golden.id}` === location.hash);
