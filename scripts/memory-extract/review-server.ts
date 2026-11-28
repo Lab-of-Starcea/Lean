@@ -70,6 +70,8 @@ createServer(async (req, res) => {
     const m = url.pathname.match(/^\/api\/cases\/(me-\d{3})$/);
     if (req.method === "PUT" && m) {
       const file = path.join(dir, `${m[1]}.json`);
+      // 화면을 연 뒤에 골든셋에서 뺀(excluded로 옮긴) 케이스면 저장하지 않고 알려 준다.
+      if (!existsSync(file)) return send(res, 410, { error: `${m[1]}은 골든셋에서 빠진 케이스라 저장하지 않았어요. 목록을 새로 불러왔어요.`, gone: true });
       const current = JSON.parse(readFileSync(file, "utf8")) as GoldenCase;
       const patch = (await readBody(req)) as Pick<GoldenCase, "expected" | "mustNot" | "notes" | "labeledBy">;
       // 라벨 필드만 바꾼다. input/source/ericaHints는 서버가 원본을 유지한다.

@@ -787,6 +787,7 @@ async function save(labeledBy) {
   try {
     const res = await fetch(`/api/cases/${encodeURIComponent(c.golden.id)}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const out = await res.json();
+    if (res.status === 410 && out.gone) { await reloadCases(c.golden.id); status(out.error, "warn", true); return; }
     if (!res.ok) { status(`저장하지 못했어요: ${(out.errors || [out.error]).join(" · ")}`, "bad", true); return; }
     c.golden = out.golden;
     loadDraft();
@@ -803,6 +804,21 @@ async function saveHumanAndNext() {
     const next = S.cases.findIndex((x, i) => i > S.cur && x.golden.labeledBy === "draft");
     if (next !== -1) go(next, true);
   }
+}
+
+// 서버의 케이스 목록을 다시 불러온다 (다른 곳에서 케이스를 빼거나 더했을 때). 편집 중이던 변경은 버린다.
+async function reloadCases(goneId) {
+  const res = await fetch("/api/cases");
+  if (!res.ok) return;
+  const fresh = await res.json();
+  // 포커스로 다시 불러올 때는 케이스 구성이 바뀐 경우에만 화면을 다시 그린다
+  if (!goneId && fresh.map((c) => c.golden.id).join() === S.cases.map((c) => c.golden.id).join()) return;
+  const curId = S.cases[S.cur]?.golden.id;
+  S.cases = fresh; S.dirty = false; S.cur = -1;
+  const keep = fresh.findIndex((c) => c.golden.id === curId && curId !== goneId);
+  const nextDraft = fresh.findIndex((c) => c.golden.labeledBy === "draft");
+  renderList();
+  if (fresh.length) go(keep !== -1 ? keep : nextDraft !== -1 ? nextDraft : 0, true);
 }
 
 // ---------- 이동 ----------
@@ -888,6 +904,7 @@ $("revert").addEventListener("click", () => { if (!S.cases[S.cur]) return; loadD
 $("openGuide").addEventListener("click", openSheet);
 $("closeSheet").addEventListener("click", closeSheet);
 $("scrim").addEventListener("click", closeSheet);
+window.addEventListener("focus", () => { if (!S.dirty && S.cases.length) reloadCases(); });
 window.addEventListener("beforeunload", (e) => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
 window.addEventListener("hashchange", () => { const i = S.cases.findIndex((c) => `#${c.golden.id}` === location.hash); if (i !== -1) go(i); });
 document.addEventListener("keydown", (e) => {
