@@ -126,6 +126,9 @@ svg.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor;
 .toolbar .title p { font-size: 11px; margin: 0; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .toolbar .actions { display: flex; align-items: center; gap: 8px; padding: 0 14px; }
 .toolbar .actions .sep { width: .5px; height: 18px; background: var(--separator); margin: 0 2px; }
+.nav { display: inline-flex; }
+.nav a { text-decoration: none; color: var(--label); border-radius: 5px; padding: 1px 10px; font-size: 12px; }
+.nav a.on { background: var(--control); box-shadow: var(--shadow); }
 .toolbar .saved { font-size: 11px; color: var(--label-2); min-width: 0; white-space: nowrap; }
 
 /* 사이드바 (소스 리스트) */
@@ -283,6 +286,8 @@ kbd { font: 10.5px ui-monospace, "SF Mono", Menlo, monospace; border: .5px solid
     <div class="brand"><span class="lockup"><img src="/assets/brand/lean-logo.png" alt="Lean"><span class="system">System 1</span></span></div>
     <div class="title"><h1 id="title">Lean Extract · 골든셋 검토</h1><p id="subtitle">불러오는 중…</p></div>
     <div class="actions">
+      <span class="segmented nav"><a href="/" class="on">Extract</a><a href="/update">Update</a></span>
+      <span class="sep"></span>
       <span class="saved" id="saved"></span>
       <button class="icon-btn" id="openGuide" title="라벨링 기준 전문 (?)"></button>
       <span class="sep"></span>

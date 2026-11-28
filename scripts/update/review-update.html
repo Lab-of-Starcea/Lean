@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lean Update 골든셋 검토</title>
+<link rel="icon" type="image/png" href="/assets/brand/lean-icon.png">
+<!-- 실제 대화가 들어 있으므로 외부 리소스를 하나도 불러오지 않는다. -->
+<!-- 기본 스타일은 서버가 Lean Extract 검토 화면(scripts/extract/review-app.html)의 <style>을 그대로 넣는다. 두 화면이 같은 모양을 유지한다. -->
+<style>/*EXTRACT_STYLE*/</style>
+<style>
+/* ---------- Lean Update 전용 ---------- */
+.nav { display: inline-flex; }
+.nav a { text-decoration: none; color: var(--label); border-radius: 5px; padding: 1px 10px; font-size: 12px; }
+.nav a.on { background: var(--control); box-shadow: var(--shadow); }
+.board { padding: 14px 20px 40px; max-width: 860px; width: 100%; margin: 0 auto; }
+.section-title { display: flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 600; margin: 16px 4px 6px; }
+.section-title .n { font-weight: 400; color: var(--label-2); font-size: 12px; }
+.inc { padding: 10px 12px; }
+.inc + .inc { border-top: .5px solid var(--separator); }
+.inc.sel { background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.inc .head { display: flex; gap: 8px; align-items: baseline; }
+.inc .id { font-size: 12px; color: var(--label-2); width: 26px; flex: none; }
+.inc .who { font-size: 11px; color: var(--label-2); white-space: nowrap; }
+.inc .text { flex: 1; line-height: 1.4; }
+.inc .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0 34px; }
+.inc .segmented button { padding: 1px 9px; }
+.inc .segmented button.on.add { color: var(--label); }
+.inc .segmented button.on.destructive { color: var(--red); }
+.chip { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; padding: 1px 4px 1px 7px; border-radius: 9px; background: var(--fill-2); }
+.chip button { border: 0; background: transparent; color: var(--label-2); padding: 0 2px; cursor: default; font-size: 11px; }
+.inc .rev { margin: 8px 0 0 34px; background: var(--fill); border-radius: 7px; padding: 6px 8px; }
+.inc .rev textarea { display: block; width: 100%; border: 0; outline: 0; background: transparent; resize: none; padding: 0; line-height: 1.4; min-height: 19px; overflow: hidden; }
+.inc .also { margin: 6px 0 0 34px; font-size: 11px; color: var(--label-2); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.inc .msg { margin: 6px 0 0 34px; font-size: 11px; color: var(--red); }
+.inc .pick { font-size: 11px; color: var(--accent-text); }
+.mem { display: flex; gap: 8px; align-items: baseline; padding: 6px 12px; font-size: 13px; }
+.mem + .mem { border-top: .5px solid var(--separator); }
+.mem .id { font-size: 12px; color: var(--label-2); width: 30px; flex: none; }
+.mem .who { font-size: 11px; color: var(--label-2); width: 64px; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mem .text { flex: 1; }
+.mem .meta { font-size: 11px; color: var(--label-3); white-space: nowrap; }
+.mem.other { opacity: .38; }
+.mem.pickable { cursor: default; }
+.mem.pickable:hover { background: var(--fill); }
+.mem.target { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.mem.target .id { color: var(--accent-text); font-weight: 600; }
+.mem .tag { font-size: 10.5px; padding: 0 5px; border-radius: 4px; background: var(--fill-2); color: var(--label-2); margin-left: 6px; }
+.mini .mrow .bubble { font-size: 13px; padding: 4px 10px; max-width: 92%; }
+.mini .mrow .line { max-width: 92%; }
+.mini .mrow .who { margin-top: 6px; }
+.split-tag { font-size: 10px; color: var(--label-3); margin-left: 4px; }
+.sidebar li.sel .split-tag { color: rgba(255, 255, 255, .6); }
+</style>
+</head>
+<body>
+<div class="window">
+  <header class="toolbar">
+    <div class="brand"><span class="lockup"><img src="/assets/brand/lean-logo.png" alt="Lean"><span class="system">System 1</span></span></div>
+    <div class="title"><h1 id="title">Lean Update 골든셋 검토</h1><p id="subtitle">불러오는 중</p></div>
+    <div class="actions">
+      <span class="segmented nav"><a href="/">Extract</a><a href="/update" class="on">Update</a></span>
+      <span class="sep"></span>
+      <span class="saved" id="saved"></span>
+      <button class="icon-btn" id="openGuide" title="라벨링 기준 전문 (?)"></button>
+      <span class="sep"></span>
+      <button class="btn" id="revert" title="마지막 저장 상태로">되돌리기</button>
+      <button class="btn" id="saveDraft" title="검토 상태는 그대로 두고 저장 (⌘S)">저장</button>
+      <button class="btn default" id="saveHuman" title="검토 완료로 저장하고 다음 초안으로 (⌘↩)">검토 완료</button>
+    </div>
+  </header>
+
+  <nav class="sidebar">
+    <div class="top">
+      <div class="segmented" id="filters">
+        <button data-f="dev" class="on" title="자동 개선에 쓰는 40개. 먼저 검토해 주세요">dev</button>
+        <button data-f="all">전체</button>
+        <button data-f="draft">초안</button>
+        <button data-f="hard" title="추가가 아닌 결정이 있는 초안">갱신</button>
+        <button data-f="human">완료</button>
+      </div>
+    </div>
+    <div class="heading"><span>케이스</span><span id="progressText"></span></div>
+    <div class="progress"><div class="track"><i id="bar" style="width:0"></i></div></div>
+    <ul id="list"></ul>
+  </nav>
+
+  <main class="content" id="content"><div class="placeholder">불러오는 중</div></main>
+
+  <aside class="inspector" id="inspector"></aside>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="라벨링 기준">
+  <div class="body md" id="sheetBody"></div>
+  <div class="foot"><button class="btn default" id="closeSheet">완료</button></div>
+</div>
+
+<script>
+"use strict";
+const ACTIONS = [
+  { key: "add", label: "추가" },
+  { key: "reinforce", label: "강화" },
+  { key: "revise", label: "수정" },
+  { key: "forget", label: "잊기" },
+  { key: "skip", label: "버림" },
+];
+const LABEL = Object.fromEntries(ACTIONS.map((a) => [a.key, a.label]));
+const CATEGORY = { identity: "신상", preference: "선호", relationship: "관계", plan: "계획", event: "사건", boundary: "경계" };
+const NEEDS_TARGETS = new Set(["reinforce", "revise", "forget"]);
+
+const S = { cases: [], split: { dev: [], holdout: [] }, cur: -1, draft: null, dirty: false, filter: "dev", sel: 0, labeling: null };
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "value") el.value = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
+  return el;
+}
+const $ = (id) => document.getElementById(id);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const WD = ["일", "월", "화", "수", "목", "금", "토"];
+function localParts(iso) {
+  const d = new Date(iso); const p = (n) => String(n).padStart(2, "0");
+  return { day: `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})`, short: `${d.getMonth() + 1}월 ${d.getDate()}일`, time: `${p(d.getHours())}:${p(d.getMinutes())}`, ms: d.getTime() };
+}
+function bookIcon() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 16 16"); svg.setAttribute("class", "i");
+  const p = document.createElementNS(ns, "path"); p.setAttribute("d", "M2.5 3.5c2-1 4-1 5.5.5v9.5c-1.5-1.5-3.5-1.5-5.5-.5zM13.5 3.5c-2-1-4-1-5.5.5v9.5c1.5-1.5 3.5-1.5 5.5-.5z"); svg.append(p);
+  return svg;
+}
+
+// ---------- 이름 ----------
+function names(g) { return new Map(g.input.people.map((p) => [p.userKey, p.name])); }
+function who(g, subject) {
+  if (subject.kind === "channel") return "채널";
+  if (subject.kind === "self") return "나";
+  return names(g).get(subject.userKey) || subject.userKey;
+}
+const sameSubject = (a, b) => a.kind === b.kind && (a.kind !== "user" || a.userKey === b.userKey);
+
+// ---------- 검증: src/modules/update/score.ts 의 formatErrors 와 같은 규칙 ----------
+function itemErrors(g, e) {
+  const ids = new Set(g.input.existing.map((m) => m.id));
+  const err = [];
+  if (e.targets.some((t) => !ids.has(t))) err.push("없는 기억을 골랐어요");
+  if ((e.action === "reinforce" || e.action === "revise") && e.targets.length === 0) err.push("아래 저장된 기억에서 대상을 골라 주세요");
+  if (e.action === "reinforce" && e.targets.length > 1) err.push("강화 대상은 하나만 골라 주세요");
+  if (e.action === "revise" && !(e.content || "").trim()) err.push("수정할 새 문장을 써 주세요");
+  return err;
+}
+function errorCount() {
+  const g = S.cases[S.cur]; if (!g || !S.draft) return 0;
+  return S.draft.expected.reduce((n, e) => n + itemErrors(g, e).length, 0) + (S.draft.expected.length !== g.input.incoming.length ? 1 : 0);
+}
+
+// ---------- 목록 ----------
+function splitOf(id) { return S.split.dev.includes(id) ? "dev" : S.split.holdout.includes(id) ? "holdout" : ""; }
+function isHard(g) { return g.expected.some((e) => e.action !== "add"); }
+function inFilter(g) {
+  if (S.filter === "dev") return S.split.dev.includes(g.id);
+  if (S.filter === "draft") return g.labeledBy === "draft";
+  if (S.filter === "human") return g.labeledBy === "human";
+  if (S.filter === "hard") return g.labeledBy === "draft" && isHard(g);
+  return true;
+}
+function renderList() {
+  const ul = $("list"); ul.replaceChildren();
+  S.cases.forEach((g, i) => {
+    if (!inFilter(g) && i !== S.cur) return;
+    const done = g.labeledBy === "human";
+    const dirty = i === S.cur && S.dirty;
+    const counts = g.expected.filter((e) => e.action !== "add").length;
+    ul.append(h("li", { class: i === S.cur ? "sel" : "", onclick: () => go(i) },
+      h("span", { class: `state${done ? " done" : ""}${dirty ? " dirty" : ""}` }, dirty ? "" : done ? "✓" : ""),
+      h("span", { class: "name" }, g.id, h("span", { class: "split-tag" }, splitOf(g.id))),
+      h("span", { class: "count", title: "새 기억 수 / 추가가 아닌 결정 수" }, `${g.input.incoming.length}${counts ? ` / ${counts}` : ""}`)));
+  });
+  const scope = S.filter === "dev" ? S.cases.filter((g) => S.split.dev.includes(g.id)) : S.cases;
+  const human = scope.filter((g) => g.labeledBy === "human").length;
+  $("progressText").textContent = `${S.filter === "dev" ? "dev " : ""}${human}/${scope.length}`;
+  $("bar").style.width = `${scope.length ? (human / scope.length) * 100 : 0}%`;
+}
+
+// ---------- 본문: 새 기억과 저장된 기억 ----------
+function change() { S.dirty = true; renderList(); renderBoard(); updateToolbar(); }
+function setAction(i, action) {
+  const e = S.draft.expected[i];
+  e.action = action;
+  if (!NEEDS_TARGETS.has(action)) e.targets = [];
+  if (action === "reinforce" && e.targets.length > 1) e.targets = e.targets.slice(0, 1);
+  if (action === "revise" && !e.content) e.content = S.cases[S.cur].input.incoming.find((n) => n.id === e.incoming)?.content || "";
+  if (action !== "revise") delete e.content;
+  S.sel = i; change();
+}
+function toggleTarget(id) {
+  const e = S.draft.expected[S.sel]; if (!e) return;
+  if (!NEEDS_TARGETS.has(e.action)) e.action = "reinforce";
+  if (e.targets.includes(id)) e.targets = e.targets.filter((t) => t !== id);
+  else e.targets = e.action === "reinforce" ? [id] : [...e.targets, id];
+  change();
+}
+function fit(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
+
+function renderBoard() {
+  const g = S.cases[S.cur]; if (!g) return;
+  const box = $("content");
+  const scroll = box.scrollTop;
+  const board = h("div", { class: "board" });
+  const sel = S.draft.expected[S.sel];
+  const selIncoming = sel && g.input.incoming.find((n) => n.id === sel.incoming);
+
+  board.append(h("div", { class: "section-title" }, "새 기억", h("span", { class: "n" }, `이번 대화에서 뽑은 ${g.input.incoming.length}개. 각각 무엇을 할지 골라 주세요`)));
+  const incGroup = h("div", { class: "group" });
+  S.draft.expected.forEach((e, i) => {
+    const n = g.input.incoming.find((x) => x.id === e.incoming);
+    const errs = itemErrors(g, e);
+    const seg = h("div", { class: "segmented" }, ACTIONS.map((a, k) => h("button", {
+      class: `${e.action === a.key ? "on" : ""} ${a.key === "revise" || a.key === "forget" ? "destructive" : ""}`,
+      title: `${a.label} (${k + 1})`, onclick: (ev) => { ev.stopPropagation(); setAction(i, a.key); }
+    }, a.label)));
+    const chips = e.targets.map((t) => h("span", { class: "chip" }, t, h("button", { title: "대상에서 빼기", onclick: (ev) => { ev.stopPropagation(); S.sel = i; toggleTarget(t); } }, "×")));
+    const rev = e.action === "revise" ? h("div", { class: "rev" }, h("textarea", {
+      rows: 1, placeholder: "합친 새 문장", value: e.content || "",
+      oninput: (ev) => { e.content = ev.target.value; fit(ev.target); S.dirty = true; updateToolbar(); renderList(); },
+      onclick: (ev) => ev.stopPropagation()
+    })) : null;
+    const also = (e.alsoAccept || []).length ? h("div", { class: "also" }, "이것도 정답으로 인정:",
+      e.alsoAccept.map((a, k) => h("span", { class: "chip", title: a.action === "revise" || a.action === "forget" ? "수정과 잊기는 채점에서 인정하지 않아요. 빼 주세요" : "", style: a.action === "revise" || a.action === "forget" ? "color: var(--red)" : null }, `${LABEL[a.action] || a.action}${a.targets.length ? ` ${a.targets.join(", ")}` : ""}`,
+        h("button", { title: "빼기", onclick: (ev) => { ev.stopPropagation(); e.alsoAccept.splice(k, 1); if (!e.alsoAccept.length) delete e.alsoAccept; change(); } }, "×")))) : null;
+    incGroup.append(h("div", { class: `inc${i === S.sel ? " sel" : ""}`, onclick: () => { if (S.sel !== i) { S.sel = i; renderBoard(); } } },
+      h("div", { class: "head" }, h("span", { class: "id" }, e.incoming), h("span", { class: "text" }, n ? n.content : "(없는 새 기억)"), n ? h("span", { class: "who" }, who(g, n.subject)) : null),
+      h("div", { class: "controls" }, seg, chips, NEEDS_TARGETS.has(e.action) && i === S.sel ? h("span", { class: "pick" }, "아래에서 대상을 눌러 고르기") : null),
+      rev, also,
+      errs.length ? h("div", { class: "msg" }, errs.join(", ")) : null));
+  });
+  board.append(incGroup);
+
+  const total = g.input.existing.length;
+  const sameCount = selIncoming ? g.input.existing.filter((m) => sameSubject(m.subject, selIncoming.subject)).length : total;
+  board.append(h("div", { class: "section-title" }, "저장된 기억", h("span", { class: "n" },
+    selIncoming ? `${total}개 중 ${who(g, selIncoming.subject)}의 기억 ${sameCount}개를 위에 진하게 보여요` : `${total}개`)));
+  const memGroup = h("div", { class: "group" });
+  const ordered = [...g.input.existing].sort((a, b) => {
+    if (!selIncoming) return 0;
+    return Number(sameSubject(b.subject, selIncoming.subject)) - Number(sameSubject(a.subject, selIncoming.subject));
+  });
+  if (!ordered.length) memGroup.append(h("div", { class: "cell empty" }, "저장된 기억이 없어요"));
+  for (const m of ordered) {
+    const isTarget = sel?.targets.includes(m.id);
+    const other = selIncoming && !sameSubject(m.subject, selIncoming.subject) && !isTarget;
+    memGroup.append(h("div", { class: `mem pickable${isTarget ? " target" : ""}${other ? " other" : ""}`, title: "눌러서 선택한 새 기억의 대상으로 고르기", onclick: () => toggleTarget(m.id) },
+      h("span", { class: "id" }, m.id),
+      h("span", { class: "who" }, who(g, m.subject)),
+      h("span", { class: "text" }, m.content, m.occurrenceCount > 1 ? h("span", { class: "tag" }, `${m.occurrenceCount}회`) : null),
+      h("span", { class: "meta" }, `${CATEGORY[m.category] || m.category}, 중요도 ${m.importance}, ${localParts(m.updatedAt).short}`)));
+  }
+  board.append(memGroup);
+  box.replaceChildren(board);
+  box.scrollTop = scroll;
+  box.querySelectorAll("textarea").forEach(fit);
+}
+
+// ---------- 인스펙터: 메모, 대화 ----------
+function renderInspector() {
+  const g = S.cases[S.cur]; if (!g) return;
+  const insp = $("inspector");
+  const kids = [];
+  kids.push(h("p", { class: "hint" }, h("strong", {}, "정답 초안은 Claude가 달았어요. "), "맞으면 검토 완료(⌘↩)만 누르면 돼요. 틀린 것만 고쳐 주세요. 기준은 책 아이콘에 있어요."));
+  kids.push(h("div", { class: "group-title" }, "메모"));
+  kids.push(h("div", { class: "group" }, h("div", { class: "cell" }, h("textarea", {
+    rows: 2, placeholder: "판단이 애매했던 점", value: S.draft.notes || "",
+    oninput: (ev) => { S.draft.notes = ev.target.value; fit(ev.target); S.dirty = true; updateToolbar(); renderList(); }
+  }))));
+  kids.push(h("div", { class: "group-title" }, "이번 대화", h("span", { class: "n" }, `${g.input.messages.length}개`)));
+  const thread = h("div", { class: "mini" });
+  let prevDay = null, prevAuthor = null;
+  for (const m of g.input.messages) {
+    const t = localParts(m.createdAt);
+    if (t.day !== prevDay) { thread.append(h("div", { class: "stamp" }, h("b", {}, t.day), ` ${t.time}`)); prevDay = t.day; prevAuthor = null; }
+    const me = m.role === "assistant";
+    const showName = m.author !== prevAuthor; prevAuthor = m.author;
+    thread.append(h("div", { class: `mrow${me ? " me" : ""}`, title: t.time },
+      showName ? h("div", { class: "who" }, me ? `${m.author} (캐릭터)` : m.author) : null,
+      h("div", { class: "line" }, h("div", { class: "bubble" }, m.content))));
+  }
+  kids.push(thread);
+  kids.push(h("div", { class: "keys" }, "새 기억 고르기 ", h("kbd", {}, "↑"), " ", h("kbd", {}, "↓"), ", 결정 ", h("kbd", {}, "1"), "~", h("kbd", {}, "5"), ", 케이스 ", h("kbd", {}, "j"), " ", h("kbd", {}, "k"), ", 검토 완료 ", h("kbd", {}, "⌘↩")));
+  kids.push(h("div", { class: "status", id: "status" }));
+  insp.replaceChildren(...kids);
+  insp.querySelectorAll("textarea").forEach(fit);
+}
+
+// ---------- 저장 ----------
+let lastStatus = null;
+function status(text, kind, sticky) { lastStatus = { text, kind, sticky }; const el = $("status"); if (el) { el.textContent = text; el.className = `status ${kind || ""}`; } }
+function updateToolbar() {
+  const g = S.cases[S.cur];
+  const errs = errorCount();
+  $("saveDraft").disabled = !g || errs > 0;
+  $("saveHuman").disabled = !g || errs > 0;
+  $("revert").disabled = !S.dirty;
+  $("saved").textContent = !g ? "" : S.dirty ? "저장 안 됨" : g.labeledBy === "human" ? "검토 완료됨" : "초안";
+  if (g) $("subtitle").textContent = `${g.id} ${splitOf(g.id)}, 저장된 기억 ${g.input.existing.length}개, 새 기억 ${g.input.incoming.length}개${errs ? `, 고칠 곳 ${errs}개` : ""}`;
+}
+async function save(labeledBy) {
+  const g = S.cases[S.cur]; if (!g) return false;
+  const body = { expected: S.draft.expected, notes: (S.draft.notes || "").trim() || undefined, labeledBy };
+  const res = await fetch(`/api/update/cases/${encodeURIComponent(g.id)}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) { status(out.errors ? out.errors.join(", ") : out.error || `저장 실패 (${res.status})`, "bad", true); return false; }
+  S.cases[S.cur] = out.golden; S.dirty = false;
+  status(labeledBy === "human" ? `${g.id} 검토 완료로 저장했어요.` : "저장했어요.", "ok");
+  renderList(); updateToolbar();
+  return true;
+}
+async function saveHumanAndNext() {
+  if (!(await save("human"))) return;
+  // 지금 필터 안의 다음 초안 먼저, 없으면 전체에서
+  const want = (g) => g.labeledBy === "draft" && inFilter(g);
+  const next = S.cases.findIndex((g, i) => i > S.cur && want(g));
+  const any = next !== -1 ? next : S.cases.findIndex(want);
+  if (any !== -1) go(any, true);
+  else if (S.filter === "dev") status("dev 40개 검토가 끝났어요. 고맙습니다. 이제 자동 개선을 시작할 수 있어요.", "ok", true);
+  else status("이 목록의 케이스를 모두 검토했어요. 고맙습니다.", "ok", true);
+}
+
+function loadDraft() {
+  const g = S.cases[S.cur];
+  const byId = new Map(g.expected.map((e) => [e.incoming, clone(e)]));
+  // 정답 초안이 없거나 빠진 새 기억은 "추가"로 채운다
+  S.draft = { expected: g.input.incoming.map((n) => byId.get(n.id) || { incoming: n.id, action: "add", targets: [] }), notes: g.notes || "" };
+}
+function go(i, keepStatus) {
+  if (S.dirty && !confirm("저장하지 않은 변경이 있어요. 버리고 넘어갈까요?")) return;
+  S.cur = i; S.sel = 0; S.dirty = false; loadDraft();
+  history.replaceState(null, "", `#${S.cases[i].id}`);
+  renderList(); renderBoard(); renderInspector(); updateToolbar();
+  if (keepStatus && lastStatus) status(lastStatus.text, lastStatus.kind);
+}
+function step(dir) {
+  const vis = S.cases.map((g, i) => i).filter((i) => inFilter(S.cases[i]) || i === S.cur);
+  const k = vis.indexOf(S.cur) + dir;
+  if (k >= 0 && k < vis.length) go(vis[k]);
+}
+
+// ---------- 라벨링 기준 시트 ----------
+function renderMd(src) {
+  const out = []; let list = null;
+  for (const raw of src.split(/\r?\n/)) {
+    const line = raw.trimEnd();
+    const hm = line.match(/^(#{1,3})\s+(.*)$/);
+    const li = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
+    if (!li && list) { out.push(list); list = null; }
+    if (hm) out.push(h(`h${hm[1].length}`, {}, hm[2]));
+    else if (li) { list = list || h("ul"); list.append(h("li", {}, li[1].replace(/\*\*/g, ""))); }
+    else if (line.trim() && !line.startsWith("```") && !line.startsWith("|")) out.push(h("p", {}, line.replace(/\*\*/g, "")));
+  }
+  if (list) out.push(list);
+  return out;
+}
+function openSheet() {
+  if (!S.labeling) return;
+  $("sheetBody").replaceChildren(...renderMd(S.labeling));
+  $("scrim").classList.add("open"); $("sheet").classList.add("open");
+}
+function closeSheet() { $("scrim").classList.remove("open"); $("sheet").classList.remove("open"); }
+
+// ---------- 이벤트 ----------
+$("openGuide").append(bookIcon());
+document.querySelectorAll("#filters button").forEach((b) => b.addEventListener("click", () => {
+  S.filter = b.dataset.f; document.querySelectorAll("#filters button").forEach((x) => x.classList.toggle("on", x === b)); renderList();
+}));
+$("saveDraft").addEventListener("click", () => save(S.cases[S.cur]?.labeledBy || "draft"));
+$("saveHuman").addEventListener("click", saveHumanAndNext);
+$("revert").addEventListener("click", () => { if (!S.cases[S.cur]) return; loadDraft(); S.dirty = false; renderList(); renderBoard(); renderInspector(); updateToolbar(); status("되돌렸어요.", ""); });
+$("openGuide").addEventListener("click", openSheet);
+$("closeSheet").addEventListener("click", closeSheet);
+$("scrim").addEventListener("click", closeSheet);
+window.addEventListener("beforeunload", (e) => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
+document.addEventListener("keydown", (e) => {
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key === "s") { e.preventDefault(); if (!$("saveDraft").disabled) $("saveDraft").click(); return; }
+  if (mod && e.key === "Enter") { e.preventDefault(); if (!$("saveHuman").disabled) saveHumanAndNext(); return; }
+  if (e.key === "Escape") { if ($("sheet").classList.contains("open")) closeSheet(); else document.activeElement?.blur(); return; }
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
+  if (typing || mod || e.altKey || !S.draft) return;
+  if (e.key === "j") { e.preventDefault(); step(1); }
+  else if (e.key === "k") { e.preventDefault(); step(-1); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); S.sel = Math.min(S.draft.expected.length - 1, S.sel + 1); renderBoard(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); S.sel = Math.max(0, S.sel - 1); renderBoard(); }
+  else if (/^[1-5]$/.test(e.key)) { e.preventDefault(); setAction(S.sel, ACTIONS[Number(e.key) - 1].key); }
+  else if (e.key === "?") openSheet();
+});
+window.addEventListener("error", (e) => status(`화면 오류: ${e.message}`, "bad", true));
+
+(async function init() {
+  fetch("/api/update/labeling").then((r) => (r.ok ? r.text() : null)).then((t) => { S.labeling = t; }).catch(() => {});
+  try {
+    const res = await fetch("/api/update/cases");
+    const body = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(body?.error || `서버 응답 ${res.status}`);
+    S.cases = body.cases; S.split = body.split || S.split;
+  } catch (err) {
+    $("subtitle").textContent = "오류";
+    $("content").replaceChildren(h("div", { class: "placeholder bad" }, `골든셋을 불러오지 못했어요. ${err.message || err}`));
+    return;
+  }
+  renderList();
+  if (!S.cases.length) { $("content").replaceChildren(h("div", { class: "placeholder" }, "data/golden/update/ 에 케이스가 없어요.")); return; }
+  const fromHash = S.cases.findIndex((g) => `#${g.id}` === location.hash);
+  const firstDraft = S.cases.findIndex((g) => g.labeledBy === "draft" && inFilter(g));
+  go(fromHash !== -1 ? fromHash : firstDraft !== -1 ? firstDraft : 0);
+})();
+</script>
+</body>
+</html>

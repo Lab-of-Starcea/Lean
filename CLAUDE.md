@@ -29,7 +29,7 @@ src/core/sstt.ts                  SSTT 스냅샷 읽기 (턴 → ChatMessage, �
 src/modules/<모듈>/SPEC.md        모듈 스펙 (입출력 계약, 측정 항목)
 src/modules/<모듈>/LABELING.md    골든셋 라벨링 기준과 확정된 결정 사항
 src/modules/<모듈>/*.ts           구현과 테스트 (*.test.ts, node:test)
-scripts/<모듈>/*.ts               샘플링, 검증, 검토 도구
+scripts/<모듈>/*.ts               샘플링, 검증, 검토 도구 (검토 앱 System 1은 Extract와 Update 탭을 함께 띄운다)
 data/README.md                    스냅샷 출처, sha256, 테이블 행 수
 assets/brand/                     Lean 로고 (확정). 새로 만드는 페이지·프로그램에는 이 로고를 넣는다
 docs/design/macos-native-ui.md    웹 도구 UI 기준 (macOS 네이티브 느낌: 소스 리스트·인스펙터, 시스템 색·글꼴)
@@ -51,6 +51,16 @@ pnpm score:extract <runId>        # 실행 결과 채점 (data/runs/extract/<run
 pnpm baseline:extract             # Erica 기준선 재실행 (ERICA_DIR=Erica 코드 위치, .env 필요)
 pnpm run:extract                  # Lean 프롬프트로 골든셋 구간 추출 → data/runs/extract/<runId>/ (.env 필요)
 pnpm split:extract                # 자동 개선용 dev/holdout 분할 (--print dev|holdout)
+
+# Lean Update (pnpm 인자 앞에 -- 를 붙이지 않는다)
+pnpm extract-all:update           # 서리 대화방 전체 구간에 lean-v4 → 기존 기억 재료 (.env 필요)
+pnpm sample:update                # 골든셋 초안 생성 (기존 케이스 유지, 새 케이스는 holdout으로)
+pnpm draft:update                 # opus로 정답 초안 (.env 필요)
+pnpm validate:update              # 형식 검증 + 검토 진행률
+pnpm review-app:update            # 검토 앱 System 1, http://localhost:4173/update
+pnpm baseline:update --cases dev  # Erica 지문 기준선 (LLM 없음)
+pnpm run:update --system lean-v1 --cases dev
+pnpm score:update <runId> --cases dev
 ```
 
 ## 모듈 로드맵과 현황
@@ -69,6 +79,14 @@ pnpm split:extract                # 자동 개선용 dev/holdout 분할 (--print
    - 골든셋 97개로 확장(dev 36 + holdout 61, 모두 human). 자동 개선 루프(`prompts/AUTO-LOOP.md`)로 lean-v2~v6, **lean-v4 채택**
    - 최종(holdout 61, 2026-11-28): lean-v4 recall 56.7% · precision 74.1% · F1 64.2% · 함정 12 vs Erica 55.2% · 61.9% · 58.4% · 34. SPEC 첫 목표 달성(recall 차이는 1개라 사실상 동률)
    - 남음: recall 회복(다음 측정엔 새 holdout 필요), 판정기 정확도 검증, 1b·1c
+1b. **Lean Update — 기억 갱신** (`src/modules/update/`) ← 첫 목표 달성 (2026-11-28 시작, 11-29 holdout)
+   - 새 기억마다 add / reinforce / revise / forget / skip. 결정 8개 확정(LABELING.md)
+   - Erica는 갱신 판단이 없었다(글자 같을 때만 강화, 나머지 추가). 기준선 `erica-baseline.ts`
+   - 기존 기억 목록은 앞선 구간들의 lean-v4 추출을 쌓아 만든다(app.db 유실)
+   - 골든셋 100개(dev 40 + holdout 60, 모두 human), 라벨링 결정 8개. 자동 개선 루프로 lean-v2~v7, **lean-v7 채택**
+   - 최종(holdout 101개 새 기억, 2026-11-29, `prompts/README.md`): lean-v7 정확도 94.1%, 훼손 0 vs Erica 74.3%, 중복 방치 22. SPEC 첫 목표 달성
+   - 반복 실행은 Max 플랜 `claude -p`(`LLM_BACKEND=claude-cli`, `CLAUDE_BIN`). lean-v7은 이 경로로 쟀다(thinking 켜짐)
+   - 남음: revise recall 61.5% 개선(v8, 새 holdout 필요), revise 문장 품질 판정기
 2. **Lean Recall — 기억 검색** — `memory_recall_traces`가 유실돼 평가셋을 1a 결과로 새로 만들어야 한다
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성

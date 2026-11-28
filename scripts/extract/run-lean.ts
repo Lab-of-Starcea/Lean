@@ -7,7 +7,7 @@
 //
 // Erica 기준선(run-erica-baseline.ts)과 공정하게 비교하려고 호출 조건을 똑같이 맞춘다:
 // 같은 모델, thinking 끔(between_tools), max_tokens 4000, temperature 생략, 시스템 프롬프트 캐시.
-import Anthropic from "@anthropic-ai/sdk";
+import { backendMeta, complete, describeLlmError, isFatalLlmError } from "../core/llm.ts";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -43,45 +43,38 @@ const PROMPT_TEMPLATE = readFileSync(PROMPT_FILE, "utf8");
 
 const MAX_TOKENS = 4000; // Erica 기준선과 같다
 const model = args.model!;
-const thinkingOff = model.startsWith("claude-sonnet-5-5");
 const promptHash = createHash("sha256").update(readFileSync(PROMPT_FILE)).digest("hex").slice(0, 8);
 
-async function runCase(client: Anthropic, g: GoldenCase): Promise<{ out: CaseOutput; debug: CaseDebug }> {
+async function runCase(g: GoldenCase): Promise<{ out: CaseOutput; debug: CaseDebug }> {
   const { system, user, refs } = buildLeanV1Prompt(g.input, PROMPT_TEMPLATE);
   const started = Date.now();
   try {
-    const res = await client.messages.create({
-      model,
-      max_tokens: MAX_TOKENS,
-      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: user }],
-      ...(thinkingOff ? { thinking: { type: "between_tools" as const } } : {})
-    });
-    const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+    const res = await complete({ model, system, user, maxTokens: MAX_TOKENS });
+    const text = res.text;
     const parsed = parseLeanV1Output(text, refs);
     const error = parsed.output
       ? undefined
-      : res.stop_reason === "max_tokens" ? "json_truncated"
-      : res.stop_reason === "refusal" ? "refusal"
+      : res.stopReason === "max_tokens" ? "json_truncated"
+      : res.stopReason === "refusal" ? "refusal"
       : parsed.error;
     return {
       out: { caseId: g.id, raw: text, output: parsed.output, ...(error ? { error } : {}) },
       debug: {
         caseId: g.id,
-        stopReason: res.stop_reason,
+        stopReason: res.stopReason,
         latencyMs: Date.now() - started,
         usage: {
-          inputTokens: res.usage.input_tokens,
-          outputTokens: res.usage.output_tokens,
-          cacheReadInputTokens: res.usage.cache_read_input_tokens ?? 0,
-          cacheCreationInputTokens: res.usage.cache_creation_input_tokens ?? 0
+          inputTokens: res.usage.input,
+          outputTokens: res.usage.output,
+          cacheReadInputTokens: res.usage.cacheRead,
+          cacheCreationInputTokens: res.usage.cacheCreation
         },
         parseNotes: parsed.notes
       }
     };
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError || error instanceof Anthropic.AuthenticationError) throw error;
-    const message = error instanceof Anthropic.APIError ? `api_${error.status}: ${error.message}` : String(error);
+    if (isFatalLlmError(error)) throw error;
+    const message = describeLlmError(error);
     return {
       out: { caseId: g.id, raw: "", output: null, error: message },
       debug: { caseId: g.id, stopReason: null, latencyMs: Date.now() - started }
@@ -111,7 +104,7 @@ async function main() {
     createdAt: new Date().toISOString(),
     params: {
       max_tokens: MAX_TOKENS,
-      thinking: thinkingOff ? { type: "between_tools" } : "model default (adaptive)",
+      ...backendMeta(model),
       temperature: "omitted"
     },
     notes: [
@@ -124,14 +117,13 @@ async function main() {
 
   const todo = cases.filter((c) => !existsSync(path.join(outputsDir, `${c.id}.json`)));
   console.log(`${runId}: ${cases.length}개 중 ${todo.length}개 실행 (나머지는 이미 있음)`);
-  const client = new Anthropic({ maxRetries: 4 });
 
   let next = 0;
   let totalIn = 0, totalOut = 0, failed = 0;
   async function worker() {
     while (next < todo.length) {
       const g = todo[next++]!;
-      const { out, debug } = await runCase(client, g);
+      const { out, debug } = await runCase(g);
       writeFileSync(path.join(outputsDir, `${g.id}.json`), JSON.stringify(out, null, 2));
       writeFileSync(path.join(debugDir, `${g.id}.json`), JSON.stringify(debug, null, 2));
       const u = debug.usage ?? {};
