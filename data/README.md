@@ -7,7 +7,13 @@
 - 원본: Erica SSTT 일일 백업 `iCloud Drive/Backups/erica-sstt/snapshots/20261020-043217/SSTT.db`
 - 2026-11-28 app.db 유실 뒤 모듈 1a의 대화 출처로 쓴다. 캐릭터 구분 칸이 없어 "라피" 대화가 섞여 있다(LABELING.md 결정 9).
 - 데이터 기간: 2026-08-14 ~ 2026-10-17
-- sha256: (복사 후 기록)
+- 방법: `sqlite3 'file:<원본>?mode=ro&immutable=1' ".backup <대상>"` → `journal_mode=DELETE` → `chmod 444`. `integrity_check` ok
+- 크기 30,269,440 bytes
+
+| 파일 | sha256 |
+|---|---|
+| 사본 `raw/20261020/SSTT.db` | `8031a6cdad9eb6c77c77c5e3a2146a15af0d4c399c588af8497af0277029348f` |
+| iCloud 원본 (`.backup`이 헤더를 다시 써서 값이 다르다) | `b4e53c6482ad654b8dcca16dd2816d305f25eafe045ba69dc26cffa5f73fdd38` |
 
 | 테이블 | 행 | 용도 |
 |---|---|---|
