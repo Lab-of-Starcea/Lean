@@ -32,8 +32,15 @@ function matches(p: UpdateDecision, action: UpdateAction, targets: string[]) {
   return sameSet(p.targets, targets);
 }
 
+/**
+ * alsoAccept의 revise·forget은 인정하지 않는다 (LABELING.md "세부 기준", 2026-11-29).
+ * 합친 문장 없이 revise를 인정하면 기존 기억을 덮어써 정보를 잃는 결정도 정답이 된다.
+ */
+export const ACCEPTABLE_ALTERNATIVES: readonly UpdateAction[] = ["add", "reinforce", "skip"];
+
 export function isCorrect(p: UpdateDecision, e: ExpectedDecision) {
-  return matches(p, e.action, e.targets) || (e.alsoAccept ?? []).some((a) => matches(p, a.action, a.targets));
+  return matches(p, e.action, e.targets) ||
+    (e.alsoAccept ?? []).some((a) => ACCEPTABLE_ALTERNATIVES.includes(a.action) && matches(p, a.action, a.targets));
 }
 
 export function formatErrors(g: GoldenUpdateCase, out: UpdateOutput): string[] {

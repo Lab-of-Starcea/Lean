@@ -91,6 +91,14 @@ test("채점: 정확도, 훼손, 중복, 잊기 실패, alsoAccept", () => {
   assert.equal(sum.byAction.revise.recall, 0);
 });
 
+test("채점: alsoAccept의 revise·forget은 인정하지 않는다", () => {
+  const g = golden();
+  g.expected[1] = { incoming: "n2", action: "reinforce", targets: ["e2"], alsoAccept: [{ action: "revise", targets: ["e2"] }] };
+  const s = scoreCase(g, { decisions: [{ incoming: "n2", action: "revise", targets: ["e2"], content: "x" }] });
+  assert.equal(s.outcomes[1]!.correct, false);
+  assert.equal(s.outcomes[1]!.damaging, true); // 정답이 강화인데 수정했으니 훼손으로 센다
+});
+
 test("채점: 파싱 실패와 형식 오류", () => {
   const g = golden();
   assert.equal(scoreCase(g, null).parseFailed, true);

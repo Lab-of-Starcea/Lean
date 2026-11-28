@@ -233,7 +233,7 @@ function renderBoard() {
       onclick: (ev) => ev.stopPropagation()
     })) : null;
     const also = (e.alsoAccept || []).length ? h("div", { class: "also" }, "이것도 정답으로 인정:",
-      e.alsoAccept.map((a, k) => h("span", { class: "chip" }, `${LABEL[a.action] || a.action}${a.targets.length ? ` ${a.targets.join(", ")}` : ""}`,
+      e.alsoAccept.map((a, k) => h("span", { class: "chip", title: a.action === "revise" || a.action === "forget" ? "수정과 잊기는 채점에서 인정하지 않아요. 빼 주세요" : "", style: a.action === "revise" || a.action === "forget" ? "color: var(--red)" : null }, `${LABEL[a.action] || a.action}${a.targets.length ? ` ${a.targets.join(", ")}` : ""}`,
         h("button", { title: "빼기", onclick: (ev) => { ev.stopPropagation(); e.alsoAccept.splice(k, 1); if (!e.alsoAccept.length) delete e.alsoAccept; change(); } }, "×")))) : null;
     incGroup.append(h("div", { class: `inc${i === S.sel ? " sel" : ""}`, onclick: () => { if (S.sel !== i) { S.sel = i; renderBoard(); } } },
       h("div", { class: "head" }, h("span", { class: "id" }, e.incoming), h("span", { class: "text" }, n ? n.content : "(없는 새 기억)"), n ? h("span", { class: "who" }, who(g, n.subject)) : null),
