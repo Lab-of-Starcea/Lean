@@ -13,7 +13,8 @@
     "review:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/review-sheet.ts",
     "review-app:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/review-server.ts",
     "score:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/score.ts",
-    "baseline:memory-extract": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/memory-extract/run-erica-baseline.ts"
+    "baseline:memory-extract": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/memory-extract/run-erica-baseline.ts",
+    "extract:memory-extract": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/memory-extract/run-lean.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

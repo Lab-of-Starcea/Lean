@@ -48,6 +48,7 @@ pnpm validate:memory-extract      # 골든셋 형식 검증 + 검토 진행률
 pnpm review:memory-extract        # 검토용 마크다운 생성 (data/golden/memory-extract-review.md)
 pnpm review-app:memory-extract    # 골든셋 웹 검토 앱 (http://localhost:4173, localhost 전용)
 pnpm score:memory-extract <runId> # 실행 결과 채점 (data/runs/memory-extract/<runId>/score.md, --no-judge면 규칙 항목만)
+pnpm extract:memory-extract       # Lean 프롬프트로 골든셋 구간 추출 → data/runs/memory-extract/<runId>/ (.env 필요)
 ```
 
 ## 모듈 로드맵과 현황
@@ -58,7 +59,9 @@ pnpm score:memory-extract <runId> # 실행 결과 채점 (data/runs/memory-extra
    - 2026-11-28 app.db 유실 → 골든셋·기준선 결과도 사라짐. 대화 출처를 SSTT로 바꿔 골든셋을 다시 뽑는다(결정 8·9).
    - SSTT 골든셋 40개 재샘플링·라벨 초안 완료(2026-11-28, 기대 기억 46 · 빈 구간 13 · 함정 190, 연락처·멘션 마스킹)
    - 채점기: `score.ts`·`judge.ts`·`evaluate.ts` (실행 결과 형식과 채점 정의는 SPEC.md). 판정기 정확도 검증은 남음
-   - 남음: 사람 검토(웹 검토 앱 `pnpm review-app:memory-extract`) → Erica 기준선 재실행 → 채점 → Lean v1 프롬프트
+   - Lean v1 프롬프트 작성됨(`prompts/lean-v1.md`, `lean-v1.ts`), Erica 기준선 실행기(`erica-baseline.ts`)
+   - 사람 검토 완료(2026-11-28): 36개 human (서리 의심 4개는 `data/golden/memory-extract-excluded/`로 제외), 기대 기억 41 · 빈 구간 11 · 함정 175
+   - 남음: Erica 기준선·Lean v1 실행 → 채점 → 결과 기록(`prompts/README.md`)
 2. 기억 검색 — `memory_recall_traces`가 유실돼 평가셋을 1a 결과로 새로 만들어야 한다
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성
