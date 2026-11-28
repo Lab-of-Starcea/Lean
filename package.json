@@ -12,7 +12,8 @@
     "validate:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/validate-golden.ts",
     "review:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/review-sheet.ts",
     "review-app:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/review-server.ts",
-    "score:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/score.ts"
+    "score:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/score.ts",
+    "baseline:memory-extract": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/memory-extract/run-erica-baseline.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
