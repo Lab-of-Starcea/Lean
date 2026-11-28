@@ -2,7 +2,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import type { ChatMessage } from "../modules/memory-extract/types.ts";
+import type { ChatMessage } from "../modules/extract/types.ts";
 
 export const DEFAULT_SNAPSHOT = "20261126";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");

@@ -15,7 +15,10 @@ node_modules/
 # 실제 대화가 들어간 골든셋·실험 결과
 data/golden/
 data/runs/
+# 로컬 데이터 점검용 파일 (실제 대화 발췌·대화방 목록)
+data/sstt-*
 !.env.example
 
 # Obsidian vault 로컬 상태
 .obsidian/
+

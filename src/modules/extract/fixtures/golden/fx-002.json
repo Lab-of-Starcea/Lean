@@ -1,0 +1,14 @@
+{
+  "id": "fx-002",
+  "source": { "snapshot": "fixture", "chatId": "fx-chat-2", "fromMessageId": "g1", "toMessageId": "g2" },
+  "input": {
+    "bot": { "name": "서리" },
+    "messages": [
+      { "id": "g1", "role": "user", "author": "구름", "userKey": "test:gureum", "content": "ㅋㅋㅋㅋ 안녕", "createdAt": "2026-09-02T12:00:00.000Z" },
+      { "id": "g2", "role": "assistant", "author": "서리", "content": "안녕~", "createdAt": "2026-09-02T12:00:05.000Z" }
+    ]
+  },
+  "expected": [],
+  "mustNot": [],
+  "labeledBy": "draft"
+}

@@ -40,6 +40,8 @@ export type GoldenCase = {
     subjectUserKey: string | null;
     content: string;
     importanceRange: [number, number];
+    /** 근거 메시지 id. 검토 화면에서 근거 말풍선을 바로 짚어 주는 용도(선택). 채점에는 쓰지 않는다. */
+    evidence?: string[];
   }>;
   mustNot: string[];
   notes?: string;

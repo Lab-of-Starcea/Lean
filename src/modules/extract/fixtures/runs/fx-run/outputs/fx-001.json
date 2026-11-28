@@ -1,0 +1,12 @@
+{
+  "caseId": "fx-001",
+  "raw": "(fixture)",
+  "output": {
+    "memories": [
+      { "subject": { "kind": "user", "userKey": "test:haneul" }, "content": "하늘은 콩이와 팥이라는 고양이 두 마리를 키운다.", "category": "identity", "importance": 4, "evidence": ["f1"] },
+      { "subject": { "kind": "user", "userKey": "test:bada" }, "content": "하늘은 민트초코를 싫어한다.", "category": "preference", "importance": 5, "evidence": ["f3"] },
+      { "subject": { "kind": "user", "userKey": "test:bada" }, "content": "서리는 바다에게 떡볶이를 만들어 주기로 했다.", "category": "plan", "importance": 3, "evidence": ["f5", "zz"] },
+      { "subject": { "kind": "user", "userKey": "test:bada" }, "content": "바다는 나를 '서리야'라고 부른다.", "category": "relationship", "importance": 2, "evidence": [] }
+    ]
+  }
+}

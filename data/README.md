@@ -2,7 +2,29 @@
 
 `raw/`는 git에서 제외됩니다(.gitignore). 실제 사용자 대화가 들어 있으니 외부로 내보내지 않습니다.
 
-## 스냅샷 `raw/20261126/`
+## 스냅샷 `raw/20261020/` (현재 사용)
+
+- 원본: Erica SSTT 일일 백업 `iCloud Drive/Backups/erica-sstt/snapshots/20261020-043217/SSTT.db`
+- 2026-11-28 app.db 유실 뒤 모듈 1a의 대화 출처로 쓴다. 캐릭터 구분 칸이 없어 "라피" 대화가 섞여 있다(LABELING.md 결정 9).
+- 데이터 기간: 2026-08-14 ~ 2026-10-17
+- 방법: `sqlite3 'file:<원본>?mode=ro&immutable=1' ".backup <대상>"` → `journal_mode=DELETE` → `chmod 444`. `integrity_check` ok
+- 크기 30,269,440 bytes
+
+| 파일 | sha256 |
+|---|---|
+| 사본 `raw/20261020/SSTT.db` | `8031a6cdad9eb6c77c77c5e3a2146a15af0d4c399c588af8497af0277029348f` |
+| iCloud 원본 (`.backup`이 헤더를 다시 써서 값이 다르다) | `b4e53c6482ad654b8dcca16dd2816d305f25eafe045ba69dc26cffa5f73fdd38` |
+
+| 테이블 | 행 | 용도 |
+|---|---|---|
+| sstt_turns | 16,201 | 턴 메타 (chat_id, user_key, 시각 ms). Discord 14,115 · Studio 2,086 |
+| sstt_inbound | 16,201 | 사용자 메시지 (resolved_text) |
+| sstt_outcome | 15,287 | 봇 답장 (assistant_text) |
+| sstt_media | 192 | 첨부 |
+
+## 스냅샷 `raw/20261126/` (유실, 2026-11-28)
+
+iMac 초기화로 사본이 사라졌고 백업도 없다. 아래 기록만 남는다.
 
 - 원본: `~/Library/Application Support/Erica/` (Erica 앱 운영 DB)
 - 방법: `sqlite3 -readonly <원본> ".backup <대상>"` → WAL까지 합쳐진 한 시점 사본
