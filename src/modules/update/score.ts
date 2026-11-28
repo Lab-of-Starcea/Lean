@@ -73,8 +73,9 @@ export function scoreCase(g: GoldenUpdateCase, out: UpdateOutput | null): CaseSc
     const destructive = p !== null && (p.action === "revise" || p.action === "forget");
     const damaging = !correct && destructive && (
       !["revise", "forget"].includes(e.action) ||
-      // 대상이 틀렸다: 정답에 없는 기억을 건드렸다
-      p.targets.some((t) => !e.targets.includes(t) && !(e.alsoAccept ?? []).some((a) => a.targets.includes(t)))
+      // 대상이 틀렸다: 정답에 없는 기억을 바꾸거나 지웠다.
+      // alsoAccept(강화·추가·버림)의 대상은 바꾸거나 지워도 되는 기억이 아니므로 면제하지 않는다 (2026-11-29).
+      p.targets.some((t) => !e.targets.includes(t))
     );
     outcomes.push({
       incoming: e.incoming,

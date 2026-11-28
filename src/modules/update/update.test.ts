@@ -99,6 +99,14 @@ test("채점: alsoAccept의 revise·forget은 인정하지 않는다", () => {
   assert.equal(s.outcomes[1]!.damaging, true); // 정답이 강화인데 수정했으니 훼손으로 센다
 });
 
+test("채점: 강화로 인정되는 기억을 지우면 훼손이다", () => {
+  const g = golden();
+  g.expected[2] = { incoming: "n3", action: "forget", targets: [], alsoAccept: [{ action: "reinforce", targets: ["e3"] }] };
+  const s = scoreCase(g, { decisions: [{ incoming: "n3", action: "forget", targets: ["e3"] }] });
+  assert.equal(s.outcomes[2]!.correct, false);
+  assert.equal(s.outcomes[2]!.damaging, true);
+});
+
 test("채점: 파싱 실패와 형식 오류", () => {
   const g = golden();
   assert.equal(scoreCase(g, null).parseFailed, true);
