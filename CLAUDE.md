@@ -48,6 +48,7 @@ pnpm validate:memory-extract      # 골든셋 형식 검증 + 검토 진행률
 pnpm review:memory-extract        # 검토용 마크다운 생성 (data/golden/memory-extract-review.md)
 pnpm review-app:memory-extract    # 골든셋 웹 검토 앱 (http://localhost:4173, localhost 전용)
 pnpm score:memory-extract <runId> # 실행 결과 채점 (data/runs/memory-extract/<runId>/score.md, --no-judge면 규칙 항목만)
+pnpm baseline:memory-extract      # Erica 기준선 재실행 (ERICA_DIR=Erica 코드 위치, .env 필요)
 pnpm extract:memory-extract       # Lean 프롬프트로 골든셋 구간 추출 → data/runs/memory-extract/<runId>/ (.env 필요)
 ```
 
@@ -61,7 +62,8 @@ pnpm extract:memory-extract       # Lean 프롬프트로 골든셋 구간 추출
    - 채점기: `score.ts`·`judge.ts`·`evaluate.ts` (실행 결과 형식과 채점 정의는 SPEC.md). 판정기 정확도 검증은 남음
    - Lean v1 프롬프트 작성됨(`prompts/lean-v1.md`, `lean-v1.ts`), Erica 기준선 실행기(`erica-baseline.ts`)
    - 사람 검토 완료(2026-11-28): 36개 human (서리 의심 4개는 `data/golden/memory-extract-excluded/`로 제외), 기대 기억 41 · 빈 구간 11 · 함정 175
-   - 남음: Erica 기준선·Lean v1 실행 → 채점 → 결과 기록(`prompts/README.md`)
+   - 첫 채점(2026-11-28, `prompts/README.md`): Erica recall 51% · precision 60%, lean-v1 recall 73% · precision 56% · 3인칭 0%
+   - 남음: precision을 올린 lean-v2 → 재채점, 판정기 정확도 검증
 2. 기억 검색 — `memory_recall_traces`가 유실돼 평가셋을 1a 결과로 새로 만들어야 한다
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성
