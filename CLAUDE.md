@@ -31,6 +31,8 @@ src/modules/<모듈>/LABELING.md    골든셋 라벨링 기준과 확정된 결�
 src/modules/<모듈>/*.ts           구현과 테스트 (*.test.ts, node:test)
 scripts/<모듈>/*.ts               샘플링, 검증, 검토 도구
 data/README.md                    스냅샷 출처, sha256, 테이블 행 수
+assets/brand/                     Lean 로고 (확정). 새로 만드는 페이지·프로그램에는 이 로고를 넣는다
+docs/design/macos-native-ui.md    웹 도구 UI 기준 (macOS 네이티브 느낌: 소스 리스트·인스펙터, 시스템 색·글꼴)
 ```
 
 ## 실행
@@ -44,6 +46,7 @@ pnpm test                         # node:test
 pnpm sample:memory-extract        # 골든셋 초안 구간 샘플링 (seed 고정, 기존 파일 안 덮어씀)
 pnpm validate:memory-extract      # 골든셋 형식 검증 + 검토 진행률
 pnpm review:memory-extract        # 검토용 마크다운 생성 (data/golden/memory-extract-review.md)
+pnpm review-app:memory-extract    # 골든셋 웹 검토 앱 (http://localhost:4173, localhost 전용)
 ```
 
 ## 모듈 로드맵과 현황
@@ -53,7 +56,7 @@ pnpm review:memory-extract        # 검토용 마크다운 생성 (data/golden/m
    - 완료: 1a 스펙, 구간 분할(`windows.ts`), 라벨링 결정 20개
    - 2026-11-28 app.db 유실 → 골든셋·기준선 결과도 사라짐. 대화 출처를 SSTT로 바꿔 골든셋을 다시 뽑는다(결정 8·9).
    - SSTT 골든셋 40개 재샘플링·라벨 초안 완료(2026-11-28, 기대 기억 46 · 빈 구간 13 · 함정 190, 연락처·멘션 마스킹)
-   - 남음: 사람 검토 → Erica 기준선 재실행 → 채점 → Lean v1 프롬프트
+   - 남음: 사람 검토(웹 검토 앱 `pnpm review-app:memory-extract`) → Erica 기준선 재실행 → 채점 → Lean v1 프롬프트
 2. 기억 검색 — `memory_recall_traces`가 유실돼 평가셋을 1a 결과로 새로 만들어야 한다
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성

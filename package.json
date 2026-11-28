@@ -10,7 +10,8 @@
     "test": "node --test --disable-warning=ExperimentalWarning 'src/**/*.test.ts'",
     "sample:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/sample-windows.ts",
     "validate:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/validate-golden.ts",
-    "review:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/review-sheet.ts"
+    "review:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/review-sheet.ts",
+    "review-app:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/review-server.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
