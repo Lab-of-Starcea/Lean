@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { buildAliases, listSeoriChats, loadSsttChatMessages, turnToMessages } from "./sstt.ts";
+import { buildAliases, listSeoriChats, loadSsttChatMessages, maskSensitive, turnToMessages } from "./sstt.ts";
 
 const base = { id: "t1", user_key: "discord:1", created_at_ms: Date.UTC(2026, 8, 1), completed_at_ms: Date.UTC(2026, 8, 1, 0, 0, 3) };
 
@@ -54,4 +54,16 @@ test("가명은 첫 등장 순으로 고정되고 메시지가 시간순으로 �
   assert.deepEqual([...aliases], [["discord:2", "사용자1"], ["discord:1", "사용자2"]]);
   const msgs = loadSsttChatMessages(db, "A", aliases);
   assert.deepEqual(msgs.map((m) => `${m.author}:${m.content}`), ["사용자1:서리야", "서리:왜", "사용자2:밥 먹었어?", "서리:응"]);
+});
+
+test("연락처와 멘션을 가린다 (결정 17·19)", () => {
+  assert.equal(maskSensitive("<@123456789012345678> 야 <@!42> <@&777>"), "[사용자멘션] 야 [사용자멘션] [역할멘션]");
+  assert.equal(maskSensitive("번호 010-1234-5678 이나 01012345678, +82 10 1234 5678"), "번호 [전화번호] 이나 [전화번호], [전화번호]");
+  assert.equal(maskSensitive("010-****-5678 / a.b@ex.com"), "[전화번호] / [이메일]");
+  assert.equal(maskSensitive("2026-09-25 3시, id 1234567890"), "2026-09-25 3시, id 1234567890");
+});
+
+test("펼칠 때 마스킹이 적용된다", () => {
+  const [u] = turnToMessages({ ...base, user_text: "<@1> 010-1111-2222", assistant_text: null }, new Map());
+  assert.equal(u!.content, "[사용자멘션] [전화번호]");
 });

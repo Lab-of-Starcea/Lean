@@ -29,6 +29,18 @@ export type TurnRow = {
   assistant_text: string | null;
 };
 
+/**
+ * 연락처·멘션 마스킹 (LABELING.md 결정 17·19). 골든셋 입력과 모델 입력에 실제 값이 나가지 않게 한다.
+ * 역할 멘션은 사용자와 헷갈리지 않게 따로 표시한다.
+ */
+export function maskSensitive(text: string): string {
+  return text
+    .replace(/<@&\d+>/g, "[역할멘션]")
+    .replace(/<@!?\d+>/g, "[사용자멘션]")
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[이메일]")
+    .replace(/(?<!\d)(?:\+82[- .]?)?0?1[016789][- .]?[\d*#]{3,4}[- .]?[\d*#]{4}(?!\d)/g, "[전화번호]");
+}
+
 /** 턴 하나를 사용자 메시지와 봇 답장으로 펼친다. 빈 텍스트는 버린다. */
 export function turnToMessages(row: TurnRow, aliases: Map<string, string>, botName = SSTT_BOT_NAME): ChatMessage[] {
   const out: ChatMessage[] = [];
@@ -38,7 +50,7 @@ export function turnToMessages(row: TurnRow, aliases: Map<string, string>, botNa
       role: "user",
       author: aliases.get(row.user_key) ?? row.user_key,
       userKey: row.user_key,
-      content: row.user_text,
+      content: maskSensitive(row.user_text),
       createdAt: new Date(row.created_at_ms).toISOString()
     });
   }
@@ -47,7 +59,7 @@ export function turnToMessages(row: TurnRow, aliases: Map<string, string>, botNa
       id: `${row.id}:a`,
       role: "assistant",
       author: botName,
-      content: row.assistant_text,
+      content: maskSensitive(row.assistant_text),
       createdAt: new Date(row.completed_at_ms ?? row.created_at_ms).toISOString()
     });
   }
