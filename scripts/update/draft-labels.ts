@@ -3,7 +3,6 @@
 //   pnpm draft:update [--model claude-opus-5-5] [--cases up-001,...] [--concurrency 3] [--force]
 //
 // 판단 기준은 src/modules/update/LABELING.md 전문을 그대로 넣는다. expected가 이미 있는 케이스는 건너뛴다(--force면 draft만 다시).
-import Anthropic from "@anthropic-ai/sdk";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -36,7 +35,6 @@ JSON만 낸다. 새 기억마다 정확히 하나씩, 주어진 순서대로.
   {"incoming": "n3", "action": "reinforce", "targets": ["e5"], "alsoAccept": [{"action": "revise", "targets": ["e5"]}]}
 ], "notes": "판단이 애매했던 점 한두 문장. 없으면 빈 문자열"}`;
 
-const client = new Anthropic({ maxRetries: 4 });
 const todo = selectCases(loadGoldenUpdateDir(), args.cases).filter(
   (g) => g.labeledBy === "draft" && (args.force || g.expected.length === 0)
 );
@@ -44,7 +42,7 @@ console.log(`초안 대상 ${todo.length}개`);
 
 await pool(todo, Number(args.concurrency), async (g) => {
   const { user } = buildLeanUpdatePrompt(g.input, "");
-  const r = await callClaude(client, { model: args.model!, system: SYSTEM, user: user.replace(/새 기억마다 결정을 JSON으로 내라\.$/, "정답 초안을 JSON으로 내라."), maxTokens: 16000, thinking: true });
+  const r = await callClaude({ model: args.model!, system: SYSTEM, user: user.replace(/새 기억마다 결정을 JSON으로 내라\.$/, "정답 초안을 JSON으로 내라."), maxTokens: 16000, thinking: true });
   const parsed = extractJson(r.text) as { expected?: ExpectedDecision[]; notes?: string } | undefined;
   if (!parsed || !Array.isArray(parsed.expected)) {
     console.log(`  ${g.id}: 파싱 실패 [${r.stopReason}]`);

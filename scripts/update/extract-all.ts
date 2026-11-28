@@ -4,13 +4,13 @@
 //
 // 출력: data/runs/update/extract-all/<prompt>__<model>/<chatId>/<구간번호 3자리>.json (git 제외)
 // 이미 있는 파일은 건너뛴다(이어 돌리기).
-import Anthropic from "@anthropic-ai/sdk";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { SSTT_BOT_NAME, buildAliases, listSeoriChats, loadSsttChatMessages, openSstt } from "../../src/core/sstt.ts";
 import { buildLeanV1Prompt, parseLeanV1Output } from "../../src/modules/extract/lean-v1.ts";
 import { splitWindows } from "../../src/modules/extract/windows.ts";
+import { isFatalLlmError, llmBackend } from "../core/llm.ts";
 import { EXTRACT_ALL_DIR, ROOT, callClaude, pool } from "./common.ts";
 
 const { values: args } = parseArgs({
@@ -36,13 +36,12 @@ for (const chatId of chatIds) {
 const todo = jobs.filter((j) => !existsSync(j.file));
 console.log(`대화방 ${chatIds.length}개, 구간 ${jobs.length}개 중 ${todo.length}개 실행`);
 
-const client = new Anthropic({ maxRetries: 4 });
 let tokensIn = 0, tokensOut = 0, failed = 0, done = 0;
 await pool(todo, Number(args.concurrency), async (j) => {
   const { system, user, refs } = buildLeanV1Prompt({ bot: { name: SSTT_BOT_NAME }, messages: j.messages }, template);
   let record: Record<string, unknown>;
   try {
-    const r = await callClaude(client, { model: args.model!, system, user, maxTokens: 4000 });
+    const r = await callClaude({ model: args.model!, system, user, maxTokens: 4000 });
     const parsed = parseLeanV1Output(r.text, refs);
     tokensIn += r.usage.input;
     tokensOut += r.usage.output;
@@ -52,9 +51,9 @@ await pool(todo, Number(args.concurrency), async (j) => {
       console.log(`  ${j.chatId}/${j.index}: 파싱 실패 (${parsed.error})`);
       return;
     }
-    record = { chatId: j.chatId, index: j.index, prompt: args.prompt, model: args.model, messages: j.messages, raw: r.text, output: parsed.output };
+    record = { chatId: j.chatId, index: j.index, prompt: args.prompt, model: args.model, backend: llmBackend(), messages: j.messages, raw: r.text, output: parsed.output };
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError || error instanceof Anthropic.AuthenticationError) throw error;
+    if (isFatalLlmError(error)) throw error;
     failed++;
     console.log(`  ${j.chatId}/${j.index}: 실패 ${String(error)}`);
     return; // 파일을 쓰지 않아 다음 실행 때 다시 돈다

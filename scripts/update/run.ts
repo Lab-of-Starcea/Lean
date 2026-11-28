@@ -3,7 +3,6 @@
 //   pnpm run:update --system erica|lean-v1 [--model claude-sonnet-5-5] [--cases dev|holdout|up-001,...] [--run-id ID] [--concurrency 4]
 //
 // 출력: data/runs/update/<runId>/ (git 제외). 이미 있는 케이스 파일은 건너뛴다.
-import Anthropic from "@anthropic-ai/sdk";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -11,6 +10,7 @@ import { parseArgs } from "node:util";
 import { ericaUpdate } from "../../src/modules/update/erica-baseline.ts";
 import { buildLeanUpdatePrompt, parseLeanUpdateOutput } from "../../src/modules/update/lean.ts";
 import type { UpdateOutput } from "../../src/modules/update/types.ts";
+import { backendMeta, isFatalLlmError } from "../core/llm.ts";
 import { ROOT, RUNS_DIR, callClaude, loadGoldenUpdateDir, pool, selectCases } from "./common.ts";
 
 const { values: args } = parseArgs({
@@ -39,13 +39,12 @@ const runDir = path.join(RUNS_DIR, runId);
 mkdirSync(path.join(runDir, "outputs"), { recursive: true });
 writeFileSync(
   path.join(runDir, "meta.json"),
-  JSON.stringify({ runId, system: isErica ? "erica-fingerprint" : system, model, promptVersion, createdAt: new Date().toISOString() }, null, 2)
+  JSON.stringify({ runId, system: isErica ? "erica-fingerprint" : system, model, promptVersion, createdAt: new Date().toISOString(), ...(isErica ? {} : { params: backendMeta(model) }) }, null, 2)
 );
 
 type CaseOutput = { caseId: string; raw: string; output: UpdateOutput | null; error?: string; usage?: { input: number; output: number } };
 const todo = cases.filter((c) => !existsSync(path.join(runDir, "outputs", `${c.id}.json`)));
 console.log(`${runId}: ${cases.length}개 중 ${todo.length}개 실행`);
-const client = isErica ? null : new Anthropic({ maxRetries: 4 });
 let failed = 0;
 
 await pool(todo, Number(args.concurrency), async (g) => {
@@ -56,12 +55,12 @@ await pool(todo, Number(args.concurrency), async (g) => {
   } else {
     const { system: sys, user } = buildLeanUpdatePrompt(g.input, template);
     try {
-      const r = await callClaude(client!, { model, system: sys, user, maxTokens: 4000 });
+      const r = await callClaude({ model, system: sys, user, maxTokens: 4000 });
       const parsed = parseLeanUpdateOutput(r.text);
       const error = parsed.output ? undefined : r.stopReason === "max_tokens" ? "json_truncated" : parsed.error;
       out = { caseId: g.id, raw: r.text, output: parsed.output, usage: r.usage, ...(error ? { error } : {}) };
     } catch (error) {
-      if (error instanceof Anthropic.RateLimitError || error instanceof Anthropic.AuthenticationError) throw error;
+      if (isFatalLlmError(error)) throw error;
       out = { caseId: g.id, raw: "", output: null, error: String(error) };
     }
   }

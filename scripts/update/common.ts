@@ -1,8 +1,8 @@
 // Lean Update 스크립트 공용: 경로, Anthropic 호출, 골든셋 읽기.
-import Anthropic from "@anthropic-ai/sdk";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { complete } from "../core/llm.ts";
 import type { GoldenUpdateCase } from "../../src/modules/update/types.ts";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -32,27 +32,10 @@ export function selectCases(cases: GoldenUpdateCase[], spec?: string) {
 
 export type CallResult = { text: string; stopReason: string | null; usage: { input: number; output: number } };
 
-/** Lean Extract 실행과 같은 호출 조건: sonnet이면 thinking 끔, 시스템 프롬프트 캐시. */
-export async function callClaude(
-  client: Anthropic,
-  opts: { model: string; system: string; user: string; maxTokens: number; thinking?: boolean }
-): Promise<CallResult> {
-  const thinkingOff = !opts.thinking && opts.model.startsWith("claude-sonnet-5-5");
-  const res = await client.messages.create({
-    model: opts.model,
-    max_tokens: opts.maxTokens,
-    system: [{ type: "text", text: opts.system, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: opts.user }],
-    ...(thinkingOff ? { thinking: { type: "between_tools" as const } } : {})
-  });
-  return {
-    text: res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""),
-    stopReason: res.stop_reason,
-    usage: {
-      input: res.usage.input_tokens + (res.usage.cache_read_input_tokens ?? 0) + (res.usage.cache_creation_input_tokens ?? 0),
-      output: res.usage.output_tokens
-    }
-  };
+/** 모델 호출. 경로(API / claude -p)는 LLM_BACKEND로 고른다 (scripts/core/llm.ts). */
+export async function callClaude(opts: { model: string; system: string; user: string; maxTokens: number; thinking?: boolean }): Promise<CallResult> {
+  const r = await complete(opts);
+  return { text: r.text, stopReason: r.stopReason, usage: { input: r.usage.input + r.usage.cacheRead + r.usage.cacheCreation, output: r.usage.output } };
 }
 
 /** 작업 목록을 동시에 n개씩 처리한다. */
