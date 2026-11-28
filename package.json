@@ -15,7 +15,14 @@
     "score:extract": "node --disable-warning=ExperimentalWarning scripts/extract/score.ts",
     "baseline:extract": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/extract/run-erica-baseline.ts",
     "run:extract": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/extract/run-lean.ts",
-    "split:extract": "node --disable-warning=ExperimentalWarning scripts/extract/split-golden.ts"
+    "split:extract": "node --disable-warning=ExperimentalWarning scripts/extract/split-golden.ts",
+    "extract-all:update": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/update/extract-all.ts",
+    "sample:update": "node --disable-warning=ExperimentalWarning scripts/update/build-cases.ts",
+    "draft:update": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/update/draft-labels.ts",
+    "validate:update": "node --disable-warning=ExperimentalWarning scripts/update/validate.ts",
+    "run:update": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/update/run.ts",
+    "baseline:update": "node --disable-warning=ExperimentalWarning scripts/update/run.ts --system erica",
+    "score:update": "node --disable-warning=ExperimentalWarning scripts/update/score.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
