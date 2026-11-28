@@ -5,6 +5,7 @@ import type { GoldenCase } from "./types.ts";
 
 export function validateGoldenCase(g: GoldenCase, botName = g.input.bot.name): string[] {
   const errors: string[] = [];
+  const messageIds = new Set(g.input.messages.map((m) => m.id));
   const userKeys = new Set(g.input.messages.map((m) => m.userKey).filter((k): k is string => Boolean(k)));
 
   if (!Array.isArray(g.expected)) errors.push("expected가 배열이 아님");
@@ -25,6 +26,10 @@ export function validateGoldenCase(g: GoldenCase, botName = g.input.bot.name): s
       r[0]! > r[1]! || r[1]! - r[0]! > 1
     ) {
       errors.push(`${at}.importanceRange 형식 오류: ${JSON.stringify(r)}`);
+    }
+    if (e.evidence !== undefined) {
+      if (!Array.isArray(e.evidence)) errors.push(`${at}.evidence가 배열이 아님`);
+      else for (const id of e.evidence) if (!messageIds.has(id)) errors.push(`${at}.evidence에 구간 밖 메시지 id: ${id}`);
     }
   }
   for (const [i, s] of (g.mustNot ?? []).entries()) {

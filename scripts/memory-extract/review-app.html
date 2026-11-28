@@ -142,6 +142,8 @@ svg.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor;
 .sidebar li .count { font-size: 11px; color: var(--label-2); }
 .sidebar li .state { width: 14px; display: grid; place-items: center; color: var(--label-3); }
 .sidebar li .state.done { color: var(--green); }
+.sidebar li .memo { width: 14px; display: grid; place-items: center; color: var(--label-2); }
+.sidebar li.sel .memo { color: rgba(255, 255, 255, .8); }
 .sidebar li .state.dirty::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
 .sidebar li.sel { background: var(--selection); color: #fff; }
 .sidebar li.sel .count, .sidebar li.sel .state { color: rgba(255, 255, 255, .8); }
@@ -167,6 +169,13 @@ svg.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor;
 .mrow.me .who { margin: 8px 12px 2px 0; }
 .mrow.me .bubble { background: var(--bubble-me); color: #fff; }
 .mrow.dim { opacity: .28; }
+/* 근거 말풍선: 기억 번호를 옆에 작게 적고, 고른 기억의 근거는 테두리로 강조한다 */
+.mrow .line { display: flex; align-items: flex-end; gap: 6px; max-width: 78%; }
+.mrow.me .line { flex-direction: row-reverse; }
+.mrow .line .bubble { max-width: 100%; }
+.mrow .evn { font-size: 11px; color: var(--label-2); white-space: nowrap; padding-bottom: 4px; }
+.mrow.focus .bubble { box-shadow: 0 0 0 2px var(--accent); }
+.mrow.focus .evn { color: var(--accent-text); font-weight: 600; }
 .mrow mark { background: var(--highlight); color: inherit; border-radius: 3px; padding: 0 1px; }
 .mrow.me mark { background: rgba(255, 255, 255, .35); }
 
@@ -194,6 +203,19 @@ svg.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor;
 .cell .msg.err { color: var(--red); }
 .cell .msg.warn { color: var(--orange); }
 .cell.invalid { box-shadow: inset 2px 0 0 var(--red); }
+.cell.exp { cursor: default; }
+.cell.exp.sel { background: color-mix(in srgb, var(--accent) 9%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.cell .num { width: 18px; flex: none; font-size: 12px; color: var(--label-2); padding-top: 1px; display: grid; place-items: start center; }
+.cell.ok .num { color: var(--green); }
+.cell.ok textarea { color: var(--label-2); }
+.verdict { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.verdict .btn { height: 22px; font-size: 12px; padding: 0 8px; }
+.verdict .btn.on { background: var(--green); color: #fff; border-color: transparent; }
+.verdict .ev { font-size: 11px; color: var(--label-2); margin-left: auto; }
+.tally { font-size: 12px; color: var(--label-2); margin: -6px 4px 12px; }
+.tally b { color: var(--label); font-weight: 600; }
+.keys { font-size: 11px; color: var(--label-2); margin: 18px 4px 0; line-height: 1.9; }
+kbd { font: 10.5px ui-monospace, "SF Mono", Menlo, monospace; border: .5px solid var(--control-border); border-bottom-width: 1px; border-radius: 4px; padding: 0 4px; background: var(--control); color: var(--label); }
 .cell.empty { color: var(--label-2); font-size: 12px; }
 .row-line { display: flex; align-items: flex-start; gap: 4px; }
 .row-line textarea { flex: 1; }
@@ -275,6 +297,7 @@ svg.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor;
       <div class="segmented" id="filters">
         <button data-f="all" class="on">전체</button>
         <button data-f="draft">초안</button>
+        <button data-f="memo" title="AI가 애매하다고 메모를 남긴 초안">메모</button>
         <button data-f="human">완료</button>
       </div>
     </div>
@@ -306,6 +329,7 @@ const S = {
   find: "",
   focusKey: undefined, // 강조할 화자 userKey (undefined = 모두)
   labeling: null,      // LABELING.md 원문
+  sel: null,           // 고른 기억 번호(0부터). 근거 말풍선을 강조한다
 };
 
 // ---------- DOM 도우미 (모든 텍스트는 textContent로만 넣는다) ----------
@@ -333,6 +357,8 @@ const ICONS = {
   down: "M8 3v10M4 9l4 4 4-4",
   up: "M8 13V3M4 7l4-4 4 4",
   check: "M3.5 8.5l3 3 6-7",
+  x: "M4.5 4.5l7 7M11.5 4.5l-7 7",
+  note: "M4 2.5h6l2.5 2.5v8.5H4zM6 7h4.5M6 9.5h4.5",
   search: "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM10.6 10.6 14 14",
   book: "M2.5 3.5c2-1 4-1 5.5.5v9.5c-1.5-1.5-3.5-1.5-5.5-.5zM13.5 3.5c-2-1-4-1-5.5.5v9.5c1.5-1.5 3.5-1.5 5.5-.5z",
   chev: "M6 3.5 10.5 8 6 12.5",
@@ -436,15 +462,21 @@ function highlight(text, q) {
 }
 
 // ---------- 사이드바 ----------
+function inFilter(g) {
+  if (S.filter === "all") return true;
+  if (S.filter === "memo") return g.labeledBy === "draft" && Boolean((g.notes || "").trim());
+  return g.labeledBy === S.filter;
+}
 function renderList() {
   const ul = $("list"); ul.replaceChildren();
   S.cases.forEach(({ golden: g }, i) => {
-    if (S.filter !== "all" && g.labeledBy !== S.filter) return;
+    if (!inFilter(g)) return;
     const dirty = i === S.cur && S.dirty;
     const done = g.labeledBy === "human";
     ul.append(h("li", { class: i === S.cur ? "sel" : "", onclick: () => go(i), title: g.notes || "" },
       h("span", { class: `state${dirty ? " dirty" : done ? " done" : ""}`, title: dirty ? "저장 안 한 변경" : done ? "검토 완료" : "초안" }, !dirty && done ? icon("check") : null),
       h("span", { class: "name" }, g.id),
+      h("span", { class: "memo", title: g.notes ? "AI 메모가 있어요" : "" }, g.notes ? icon("note") : null),
       h("span", { class: "count", title: "기억 · 기억하면 안 되는 것" }, `${g.expected.length} · ${g.mustNot.length}`)
     ));
   });
@@ -488,6 +520,11 @@ function renderMessages() {
   const g = S.cases[S.cur].golden;
   const box = $("thread"); box.replaceChildren();
   let prevDay = null, prevMs = null, prevAuthor = null, hits = 0;
+  // 메시지 id → 이 메시지를 근거로 쓰는 기억 번호들
+  const evMap = new Map();
+  (S.draft?.expected || []).forEach((e, i) => (e.evidence || []).forEach((id) => evMap.set(id, [...(evMap.get(id) || []), i])));
+  const selEv = S.sel !== null ? new Set(S.draft?.expected[S.sel]?.evidence || []) : null;
+  const focusing = selEv && selEv.size > 0;
   g.input.messages.forEach((m, i) => {
     const t = localParts(m.createdAt);
     let stamped = false;
@@ -499,10 +536,14 @@ function renderMessages() {
     const me = m.role === "assistant";
     const showName = stamped || m.author !== prevAuthor;
     prevAuthor = m.author;
-    const dim = (S.focusKey !== undefined && m.userKey !== S.focusKey) || (S.find && !hit);
-    box.append(h("div", { class: `mrow${me ? " me" : ""}${dim ? " dim" : ""}`, id: `m-${i}`, title: `${t.time} · ${m.author}${m.userKey ? ` (${m.userKey})` : ""}` },
+    const ev = evMap.get(m.id) || [];
+    const isFocus = focusing && selEv.has(m.id);
+    const dim = (S.focusKey !== undefined && m.userKey !== S.focusKey) || (S.find && !hit) || (focusing && !isFocus);
+    box.append(h("div", { class: `mrow${me ? " me" : ""}${dim ? " dim" : ""}${isFocus ? " focus" : ""}`, id: `m-${i}`, title: `${t.time} · ${m.author}${m.userKey ? ` (${m.userKey})` : ""}` },
       showName ? h("div", { class: "who" }, me ? `${m.author} (캐릭터)` : cleanName(m.author)) : null,
-      h("div", { class: "bubble" }, highlight(m.content, S.find))
+      h("div", { class: "line" },
+        h("div", { class: "bubble" }, highlight(m.content, S.find)),
+        ev.length ? h("span", { class: "evn", title: "이 말을 근거로 한 기억 번호" }, ev.map((n) => `기억 ${n + 1}`).join(" · ")) : null)
     ));
   });
   $("findCount").textContent = S.find ? `${hits}개` : "";
@@ -552,9 +593,14 @@ function renderInspector(keepFocus) {
 
   const expCells = d.expected.map((e, i) => {
     const iv = v.perItem[i];
-    return h("div", { class: `cell${iv.err.length ? " invalid" : ""}` },
-      h("textarea", { "data-k": `ec${i}`, rows: 1, placeholder: "한 문장, 사실 하나 (예: 하늘은 고양이를 두 마리 키운다.)", value: e.content,
-        oninput: (ev) => { e.content = ev.target.value; softUpdate(); } }),
+    const nEv = (e.evidence || []).length;
+    return h("div", { class: `cell exp${iv.err.length ? " invalid" : ""}${S.sel === i ? " sel" : ""}${e._ok ? " ok" : ""}`,
+        onclick: (ev) => { if (!ev.target.closest("textarea,select,button")) selectItem(i); } },
+      h("div", { class: "row-line" },
+        h("span", { class: "num" }, e._ok ? icon("check") : String(i + 1)),
+        h("textarea", { "data-k": `ec${i}`, rows: 1, placeholder: "한 문장, 사실 하나 (예: 하늘은 고양이를 두 마리 키운다.)", value: e.content,
+          onfocus: () => { if (S.sel !== i) selectItem(i, true); },
+          oninput: (ev) => { e.content = ev.target.value; softUpdate(); } })),
       h("div", { class: "meta" },
         subjSelect(e, i),
         impSelect(e, i),
@@ -563,6 +609,10 @@ function renderInspector(keepFocus) {
         h("button", { class: "icon-btn", title: "‘기억하면 안 되는 것’으로 옮기기", onclick: () => { d.expected.splice(i, 1); d.mustNot.push(e.content); change(); } }, icon("down")),
         h("button", { class: "icon-btn", title: "삭제", onclick: () => { d.expected.splice(i, 1); change(); } }, icon("minus"))
       ),
+      h("div", { class: "verdict" },
+        h("button", { class: `btn${e._ok ? " on" : ""}`, title: "맞아요 (Y)", onclick: () => confirmItem(i) }, icon("check"), "맞아요"),
+        h("button", { class: "btn", title: "아니에요: ‘기억하면 안 되는 것’으로 옮겨요 (X)", onclick: () => rejectItem(i) }, icon("x"), "아니에요"),
+        h("span", { class: "ev" }, nEv ? `근거 ${nEv}개` : "근거 표시 없음")),
       iv.err.map((x) => h("div", { class: "msg err" }, x)),
       iv.warn.map((x) => h("div", { class: "msg warn" }, x))
     );
@@ -595,38 +645,54 @@ function renderInspector(keepFocus) {
     h("summary", {}, icon("chev"), title, n != null ? h("span", { class: "n" }, n) : null), body);
 
   const crit = criteriaSections();
+  const okCount = d.expected.filter((e) => e._ok).length;
   const hint = g.labeledBy === "human" && !S.dirty
     ? h("p", { class: "hint" }, h("strong", {}, "검토를 마친 케이스예요. "), "고칠 게 있으면 고친 뒤 다시 ‘검토 완료’를 누르면 돼요.")
-    : h("p", { class: "hint" }, h("strong", {}, "AI가 쓴 초안이에요. "), "대화를 읽고 아래 두 목록이 맞는지 확인한 뒤, 고칠 게 없으면 오른쪽 위 ‘검토 완료’를 눌러요.");
+    : d.expected.length === 0
+      ? h("p", { class: "hint" }, h("strong", {}, "기억할 게 없다고 본 구간이에요. "), "대화를 훑어보고 빠진 게 없으면 Enter로 승인하고 다음으로 가요.")
+      : h("p", { class: "hint" }, h("strong", {}, "AI가 쓴 초안이에요. "), "기억을 하나씩 고르면 근거 말풍선만 밝게 보여요. 맞으면 Y, 아니면 X. 다 봤으면 Enter로 승인하고 다음으로 가요.");
+  const tally = d.expected.length && !(g.labeledBy === "human" && !S.dirty)
+    ? h("p", { class: "tally" }, "기억 ", h("b", {}, `${okCount} / ${d.expected.length}`), " 확인", okCount === d.expected.length ? " · Enter로 승인" : "")
+    : null;
+  const notesGroup = [
+    h("div", { class: "group-title" }, (g.notes || "").trim() ? "AI 메모 · 애매했던 점" : "메모"),
+    h("div", { class: "group" }, h("div", { class: "cell" },
+      h("textarea", { "data-k": "notes", rows: 2, placeholder: "판단이 애매했던 이유", value: d.notes, oninput: (ev) => { d.notes = ev.target.value; softUpdate(); } }))),
+  ];
+  const keys = h("div", { class: "keys" },
+    h("kbd", {}, "1"), "–", h("kbd", {}, "9"), " 기억 고르기  ", h("kbd", {}, "Y"), " 맞아요  ", h("kbd", {}, "X"), " 아니에요  ",
+    h("kbd", {}, "Enter"), " 승인하고 다음  ", h("kbd", {}, "J"), h("kbd", {}, "K"), " 케이스 이동  ", h("kbd", {}, "Esc"), " 강조 끄기");
 
   box.replaceChildren(...[
     hint,
+    tally,
     v.global.length ? h("p", { class: "hint", style: "color:var(--orange)" }, v.global.join(" ")) : null,
+    ...((g.notes || "").trim() ? notesGroup : []),
 
     h("div", { class: "group-title" }, "기억해야 할 것", h("span", { class: "n" }, d.expected.length),
       h("button", { class: "icon-btn", title: "추가", onclick: () => { d.expected.push(newExp(g, "")); change(); focusLast("ec"); } }, icon("plus"))),
     h("p", { class: "group-sub" }, "다음에 이 사람과 다시 이야기할 때 알고 있어야 할 사실"),
     h("div", { class: "group" }, expCells.length ? expCells : h("div", { class: "cell empty" }, "없음. 기억할 게 없는 구간이면 비워 두는 게 정답이에요.")),
 
-    h("div", { class: "group-title" }, "기억하면 안 되는 것", h("span", { class: "n" }, d.mustNot.length),
-      h("button", { class: "icon-btn", title: "추가", onclick: () => { d.mustNot.push(""); change(); focusLast("mn"); } }, icon("plus"))),
-    h("p", { class: "group-sub" }, "대화에 나왔지만 뽑으면 틀린 것 (함정)"),
-    h("div", { class: "group" }, mnCells.length ? mnCells : h("div", { class: "cell empty" }, "없음")),
+    disclosure("mnOpen", "기억하면 안 되는 것 (함정)", d.mustNot.length,
+      h("div", {},
+        h("p", { class: "group-sub", style: "margin-top:0;display:flex;align-items:center" }, "대화에 나왔지만 뽑으면 틀린 것. 훑어보기만 해도 돼요.",
+          h("button", { class: "icon-btn", style: "margin-left:auto", title: "추가", onclick: () => { d.mustNot.push(""); writePref("mnOpen", "1"); change(); focusLast("mn"); } }, icon("plus"))),
+        h("div", { class: "group" }, mnCells.length ? mnCells : h("div", { class: "cell empty" }, "없음")))),
 
-    h("div", { class: "group-title" }, "메모"),
-    h("div", { class: "group" }, h("div", { class: "cell" },
-      h("textarea", { "data-k": "notes", rows: 2, placeholder: "판단이 애매했던 이유", value: d.notes, oninput: (ev) => { d.notes = ev.target.value; softUpdate(); } }))),
+    ...((g.notes || "").trim() ? [] : notesGroup),
 
     disclosure("critOpen", "판단 기준", null,
       h("div", { class: "group" }, h("div", { class: "md" },
         S.labeling == null ? h("p", { class: "secondary" }, "불러오는 중…")
           : crit.flatMap((s) => [s.title ? h("h3", {}, s.title) : null, ...renderMd(s.lines.join("\n"))])))),
-    disclosure("hintsOpen", "참고: Erica가 뽑았던 후보", (g.ericaHints || []).length,
+    cands.length ? disclosure("hintsOpen", "참고: Erica가 뽑았던 후보", cands.length,
       h("div", {},
         h("p", { class: "group-sub", style: "margin-top:0" }, "정답이 아니에요. 383개 중 379개가 자동 승인됐어요. 다른 시간대 대화가 근거면 무시해요."),
-        h("div", { class: "group" }, cands.length ? cands : h("div", { class: "cell empty" }, "없음")))),
+        h("div", { class: "group" }, cands))) : null,
 
     h("div", { class: "status", id: "status" }),
+    keys,
   ].filter(Boolean));
 
   box.scrollTop = scroll;
@@ -648,6 +714,34 @@ function softUpdate() {
 let composing = false;
 document.addEventListener("compositionstart", () => { composing = true; });
 document.addEventListener("compositionend", () => { composing = false; });
+
+// ---------- 기억 하나씩 판정 ----------
+function selectItem(i, fromFocus) {
+  S.sel = !fromFocus && S.sel === i ? null : i;
+  if (!fromFocus) renderInspector(true);
+  else $("inspector").querySelectorAll(".cell.exp").forEach((el, k) => el.classList.toggle("sel", k === S.sel));
+  renderMessages();
+  const first = document.querySelector(".mrow.focus");
+  if (first) first.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+function nextUnchecked(from) {
+  const ex = S.draft.expected;
+  for (let k = 1; k <= ex.length; k++) { const j = (from + k) % ex.length; if (!ex[j]._ok) return j; }
+  return null;
+}
+function confirmItem(i) {
+  const e = S.draft.expected[i]; if (!e) return;
+  e._ok = !e._ok;
+  const next = e._ok ? nextUnchecked(i) : i;
+  S.sel = null;
+  if (next !== null) selectItem(next); else { renderInspector(true); renderMessages(); }
+}
+function rejectItem(i) {
+  const d = S.draft; const e = d.expected[i]; if (!e) return;
+  d.expected.splice(i, 1); d.mustNot.push(e.content);
+  S.sel = nextUnchecked(i - 1); // 지운 자리로 당겨진 기억부터 이어서 본다
+  change(); renderMessages();
+}
 
 function newExp(g, content) {
   const sp = speakers(g);
@@ -685,7 +779,7 @@ async function save(labeledBy) {
   const v = validate(c.golden, S.draft);
   if (v.errCount > 0) { status(`빨간 표시 ${v.errCount}곳을 고쳐야 저장할 수 있어요.`, "bad"); return; }
   const body = {
-    expected: S.draft.expected.map((e) => ({ subjectUserKey: e.subjectUserKey, content: e.content.trim(), importanceRange: e.importanceRange })),
+    expected: S.draft.expected.map((e) => ({ subjectUserKey: e.subjectUserKey, content: e.content.trim(), importanceRange: e.importanceRange, ...(e.evidence?.length ? { evidence: e.evidence } : {}) })),
     mustNot: S.draft.mustNot.map((s) => s.trim()),
     notes: S.draft.notes.trim() ? S.draft.notes.trim() : undefined,
     labeledBy,
@@ -719,7 +813,7 @@ function loadDraft() {
 function go(i, keepStatus) {
   if (i < 0 || i >= S.cases.length || i === S.cur) return;
   if (S.dirty && !confirm("저장하지 않은 변경이 있어요. 버리고 이동할까요?")) return;
-  S.cur = i; S.dirty = false; S.find = ""; S.focusKey = undefined;
+  S.cur = i; S.dirty = false; S.find = ""; S.focusKey = undefined; S.sel = null;
   if (!keepStatus) lastStatus = { text: "", kind: "", sticky: false };
   loadDraft();
   history.replaceState(null, "", `#${S.cases[i].golden.id}`);
@@ -727,7 +821,7 @@ function go(i, keepStatus) {
   document.querySelector(".sidebar li.sel")?.scrollIntoView({ block: "nearest" });
 }
 function step(dir) {
-  const vis = S.cases.map((c, i) => i).filter((i) => S.filter === "all" || S.cases[i].golden.labeledBy === S.filter);
+  const vis = S.cases.map((c, i) => i).filter((i) => inFilter(S.cases[i].golden));
   if (!vis.length) return;
   const pos = vis.indexOf(S.cur);
   const target = pos === -1 ? vis[0] : vis[Math.min(vis.length - 1, Math.max(0, pos + dir))];
@@ -790,7 +884,7 @@ $("openGuide").append(icon("book"));
 document.querySelectorAll("#filters button").forEach((b) => b.addEventListener("click", () => { S.filter = b.dataset.f; renderList(); }));
 $("saveDraft").addEventListener("click", () => save(S.cases[S.cur]?.golden.labeledBy || "draft"));
 $("saveHuman").addEventListener("click", saveHumanAndNext);
-$("revert").addEventListener("click", () => { if (!S.cases[S.cur]) return; loadDraft(); S.dirty = false; lastStatus = { text: "되돌렸어요.", kind: "", sticky: true }; renderList(); renderInspector(); });
+$("revert").addEventListener("click", () => { if (!S.cases[S.cur]) return; loadDraft(); S.dirty = false; S.sel = null; lastStatus = { text: "되돌렸어요.", kind: "", sticky: true }; renderList(); renderInspector(); renderMessages(); });
 $("openGuide").addEventListener("click", openSheet);
 $("closeSheet").addEventListener("click", closeSheet);
 $("scrim").addEventListener("click", closeSheet);
@@ -801,13 +895,22 @@ document.addEventListener("keydown", (e) => {
   if (mod && e.key === "s") { e.preventDefault(); if (!$("saveDraft").disabled) $("saveDraft").click(); return; }
   if (mod && e.key === "Enter") { e.preventDefault(); if (!$("saveHuman").disabled) saveHumanAndNext(); return; }
   if (mod && e.key === "f") { e.preventDefault(); $("find")?.focus(); return; }
-  if (e.key === "Escape") { if ($("sheet").classList.contains("open")) closeSheet(); else if (document.activeElement?.id === "find") document.activeElement.blur(); return; }
+  if (e.key === "Escape") {
+    if ($("sheet").classList.contains("open")) closeSheet();
+    else if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) document.activeElement.blur();
+    else if (S.sel !== null) { S.sel = null; renderInspector(true); renderMessages(); }
+    return;
+  }
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
   if (typing || mod || e.altKey) return;
   if (e.key === "j" || e.key === "ArrowDown") { e.preventDefault(); step(1); }
   else if (e.key === "k" || e.key === "ArrowUp") { e.preventDefault(); step(-1); }
   else if (e.key === "/") { e.preventDefault(); $("find")?.focus(); }
   else if (e.key === "?") { openSheet(); }
+  else if (/^[1-9]$/.test(e.key) && S.draft && Number(e.key) <= S.draft.expected.length) { e.preventDefault(); selectItem(Number(e.key) - 1); }
+  else if ((e.key === "y" || e.key === "Y") && S.draft?.expected.length) { e.preventDefault(); confirmItem(S.sel ?? nextUnchecked(-1) ?? 0); }
+  else if ((e.key === "x" || e.key === "X") && S.sel !== null) { e.preventDefault(); rejectItem(S.sel); }
+  else if (e.key === "Enter" && !$("saveHuman").disabled && !$("sheet").classList.contains("open")) { e.preventDefault(); saveHumanAndNext(); }
 });
 
 // ---------- 오류 표시 (조용히 멈추지 않게) ----------
