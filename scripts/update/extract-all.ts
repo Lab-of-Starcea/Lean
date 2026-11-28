@@ -46,8 +46,13 @@ await pool(todo, Number(args.concurrency), async (j) => {
     const parsed = parseLeanV1Output(r.text, refs);
     tokensIn += r.usage.input;
     tokensOut += r.usage.output;
-    if (!parsed.output) failed++;
-    record = { chatId: j.chatId, index: j.index, prompt: args.prompt, model: args.model, messages: j.messages, raw: r.text, output: parsed.output, ...(parsed.output ? {} : { error: parsed.error }) };
+    if (!parsed.output) {
+      // 파싱 실패는 파일로 남기지 않는다. 다음 실행 때 다시 돈다.
+      failed++;
+      console.log(`  ${j.chatId}/${j.index}: 파싱 실패 (${parsed.error})`);
+      return;
+    }
+    record = { chatId: j.chatId, index: j.index, prompt: args.prompt, model: args.model, messages: j.messages, raw: r.text, output: parsed.output };
   } catch (error) {
     if (error instanceof Anthropic.RateLimitError || error instanceof Anthropic.AuthenticationError) throw error;
     failed++;

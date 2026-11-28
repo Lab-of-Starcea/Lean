@@ -3,7 +3,8 @@
 //   pnpm sample:update [--count 100] [--seed 20261128] [--per-chat 3] [--overlap 0.7] [--dev 40] [--extract-run lean-v4__claude-sonnet-5-5]
 //
 // 출력: data/golden/update/up-NNN.json (labeledBy "draft", expected 비어 있음), data/golden/update-split.json
-// 이미 있는 파일과 분할 파일은 덮어쓰지 않는다.
+// 이미 있는 파일은 덮어쓰지 않는다. 이미 케이스가 있으면 같은 구간을 빼고 뒤에 이어 붙이며(번호 계속),
+// 새 케이스는 모두 holdout에 넣는다(dev는 고정). 후보가 모자라면 --per-chat을 올린다.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -11,7 +12,7 @@ import { SSTT_BOT_NAME, SSTT_SNAPSHOT } from "../../src/core/sstt.ts";
 import { seededRandom, shuffle } from "../../src/modules/extract/windows.ts";
 import { accumulateStore, collectPeople, hasSubjectOverlap, toIncoming, type WindowExtraction } from "../../src/modules/update/build.ts";
 import type { GoldenUpdateCase } from "../../src/modules/update/types.ts";
-import { EXTRACT_ALL_DIR, GOLDEN_DIR, SPLIT_FILE } from "./common.ts";
+import { EXTRACT_ALL_DIR, GOLDEN_DIR, SPLIT_FILE, loadGoldenUpdateDir, loadSplit } from "./common.ts";
 
 const { values: args } = parseArgs({
   options: {
@@ -41,10 +42,14 @@ for (const chatId of readdirSync(runDir).sort()) {
   }
 }
 
-const count = Number(args.count);
+const prev = existsSync(GOLDEN_DIR) ? loadGoldenUpdateDir() : [];
+const keyOf = (chatId: string, windowIndex: number) => `${chatId}#${windowIndex}`;
+const taken = new Set(prev.map((g) => keyOf(g.source.chatId, g.source.windowIndex)));
+const count = Number(args.count) - prev.length;
 const perChat = Number(args["per-chat"]);
-const wantOverlap = Math.round(count * Number(args.overlap));
+const wantOverlap = Math.max(0, Math.round(Number(args.count) * Number(args.overlap)) - prev.length);
 const used = new Map<string, number>();
+for (const g of prev) used.set(g.source.chatId, (used.get(g.source.chatId) ?? 0) + 1);
 const picked: Candidate[] = [];
 const take = (list: Candidate[], limit: number) => {
   for (const c of list) {
@@ -54,7 +59,7 @@ const take = (list: Candidate[], limit: number) => {
     picked.push(c);
   }
 };
-const shuffled = shuffle(candidates, rand);
+const shuffled = shuffle(candidates, rand).filter((c) => !taken.has(keyOf(c.chatId, c.windows[c.k]!.index)));
 take(shuffled.filter((c) => c.overlap), wantOverlap);
 take(shuffled.filter((c) => !c.overlap), count);
 take(shuffled.filter((c) => c.overlap && !picked.includes(c)), count); // 겹침 없는 후보가 모자라면 채운다
@@ -63,7 +68,7 @@ mkdirSync(GOLDEN_DIR, { recursive: true });
 let written = 0;
 const ids: string[] = [];
 for (const [i, c] of picked.entries()) {
-  const id = `up-${String(i + 1).padStart(3, "0")}`;
+  const id = `up-${String(prev.length + i + 1).padStart(3, "0")}`;
   ids.push(id);
   const file = path.join(GOLDEN_DIR, `${id}.json`);
   if (existsSync(file)) continue;
@@ -89,7 +94,16 @@ for (const [i, c] of picked.entries()) {
   written++;
 }
 
-if (!existsSync(SPLIT_FILE)) {
+if (existsSync(SPLIT_FILE)) {
+  const split = loadSplit();
+  const known = new Set([...split.dev, ...split.holdout]);
+  const added = ids.filter((id) => !known.has(id));
+  if (added.length) {
+    split.holdout = [...split.holdout, ...added].sort();
+    writeFileSync(SPLIT_FILE, JSON.stringify(split, null, 2) + "\n");
+    console.log(`분할: holdout에 ${added.length}개 추가 (dev ${split.dev.length}, holdout ${split.holdout.length})`);
+  }
+} else {
   const order = shuffle(ids, seededRandom(Number(args.seed) + 1));
   const dev = order.slice(0, Number(args.dev)).sort();
   const holdout = order.slice(Number(args.dev)).sort();
