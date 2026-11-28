@@ -63,7 +63,9 @@ pnpm extract:memory-extract       # Lean 프롬프트로 골든셋 구간 추출
    - Lean v1 프롬프트 작성됨(`prompts/lean-v1.md`, `lean-v1.ts`), Erica 기준선 실행기(`erica-baseline.ts`)
    - 사람 검토 완료(2026-11-28): 36개 human (서리 의심 4개는 `data/golden/memory-extract-excluded/`로 제외), 기대 기억 41 · 빈 구간 11 · 함정 175
    - 첫 채점(2026-11-28, `prompts/README.md`): Erica recall 51% · precision 60%, lean-v1 recall 73% · precision 56% · 3인칭 0%
-   - 남음: precision을 올린 lean-v2 → 재채점, 판정기 정확도 검증
+   - 골든셋 97개로 확장(dev 36 + holdout 61, 모두 human). 자동 개선 루프(`prompts/AUTO-LOOP.md`)로 lean-v2~v6, **lean-v4 채택**
+   - 최종(holdout 61, 2026-11-28): lean-v4 recall 56.7% · precision 74.1% · F1 64.2% · 함정 12 vs Erica 55.2% · 61.9% · 58.4% · 34. SPEC 첫 목표 달성(recall 차이는 1개라 사실상 동률)
+   - 남음: recall 회복(다음 측정엔 새 holdout 필요), 판정기 정확도 검증, 1b·1c
 2. 기억 검색 — `memory_recall_traces`가 유실돼 평가셋을 1a 결과로 새로 만들어야 한다
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성
