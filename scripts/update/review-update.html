@@ -73,7 +73,8 @@
   <nav class="sidebar">
     <div class="top">
       <div class="segmented" id="filters">
-        <button data-f="all" class="on">전체</button>
+        <button data-f="dev" class="on" title="자동 개선에 쓰는 40개. 먼저 검토해 주세요">dev</button>
+        <button data-f="all">전체</button>
         <button data-f="draft">초안</button>
         <button data-f="hard" title="추가가 아닌 결정이 있는 초안">갱신</button>
         <button data-f="human">완료</button>
@@ -108,7 +109,7 @@ const LABEL = Object.fromEntries(ACTIONS.map((a) => [a.key, a.label]));
 const CATEGORY = { identity: "신상", preference: "선호", relationship: "관계", plan: "계획", event: "사건", boundary: "경계" };
 const NEEDS_TARGETS = new Set(["reinforce", "revise", "forget"]);
 
-const S = { cases: [], split: { dev: [], holdout: [] }, cur: -1, draft: null, dirty: false, filter: "all", sel: 0, labeling: null };
+const S = { cases: [], split: { dev: [], holdout: [] }, cur: -1, draft: null, dirty: false, filter: "dev", sel: 0, labeling: null };
 
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -164,6 +165,7 @@ function errorCount() {
 function splitOf(id) { return S.split.dev.includes(id) ? "dev" : S.split.holdout.includes(id) ? "holdout" : ""; }
 function isHard(g) { return g.expected.some((e) => e.action !== "add"); }
 function inFilter(g) {
+  if (S.filter === "dev") return S.split.dev.includes(g.id);
   if (S.filter === "draft") return g.labeledBy === "draft";
   if (S.filter === "human") return g.labeledBy === "human";
   if (S.filter === "hard") return g.labeledBy === "draft" && isHard(g);
@@ -181,9 +183,10 @@ function renderList() {
       h("span", { class: "name" }, g.id, h("span", { class: "split-tag" }, splitOf(g.id))),
       h("span", { class: "count", title: "새 기억 수 / 추가가 아닌 결정 수" }, `${g.input.incoming.length}${counts ? ` / ${counts}` : ""}`)));
   });
-  const human = S.cases.filter((g) => g.labeledBy === "human").length;
-  $("progressText").textContent = `${human}/${S.cases.length}`;
-  $("bar").style.width = `${S.cases.length ? (human / S.cases.length) * 100 : 0}%`;
+  const scope = S.filter === "dev" ? S.cases.filter((g) => S.split.dev.includes(g.id)) : S.cases;
+  const human = scope.filter((g) => g.labeledBy === "human").length;
+  $("progressText").textContent = `${S.filter === "dev" ? "dev " : ""}${human}/${scope.length}`;
+  $("bar").style.width = `${scope.length ? (human / scope.length) * 100 : 0}%`;
 }
 
 // ---------- 본문: 새 기억과 저장된 기억 ----------
@@ -320,9 +323,13 @@ async function save(labeledBy) {
 }
 async function saveHumanAndNext() {
   if (!(await save("human"))) return;
-  const next = S.cases.findIndex((g, i) => i > S.cur && g.labeledBy === "draft");
-  const any = next !== -1 ? next : S.cases.findIndex((g) => g.labeledBy === "draft");
-  if (any !== -1) go(any, true); else status("모든 케이스를 검토했어요. 고맙습니다.", "ok", true);
+  // 지금 필터 안의 다음 초안 먼저, 없으면 전체에서
+  const want = (g) => g.labeledBy === "draft" && inFilter(g);
+  const next = S.cases.findIndex((g, i) => i > S.cur && want(g));
+  const any = next !== -1 ? next : S.cases.findIndex(want);
+  if (any !== -1) go(any, true);
+  else if (S.filter === "dev") status("dev 40개 검토가 끝났어요. 고맙습니다. 이제 자동 개선을 시작할 수 있어요.", "ok", true);
+  else status("이 목록의 케이스를 모두 검토했어요. 고맙습니다.", "ok", true);
 }
 
 function loadDraft() {
@@ -409,7 +416,7 @@ window.addEventListener("error", (e) => status(`화면 오류: ${e.message}`, "b
   renderList();
   if (!S.cases.length) { $("content").replaceChildren(h("div", { class: "placeholder" }, "data/golden/update/ 에 케이스가 없어요.")); return; }
   const fromHash = S.cases.findIndex((g) => `#${g.id}` === location.hash);
-  const firstDraft = S.cases.findIndex((g) => g.labeledBy === "draft");
+  const firstDraft = S.cases.findIndex((g) => g.labeledBy === "draft" && inFilter(g));
   go(fromHash !== -1 ? fromHash : firstDraft !== -1 ? firstDraft : 0);
 })();
 </script>
