@@ -26,6 +26,7 @@ const snapshot = values.snapshot!;
 const db = openSstt(snapshot);
 const outDir = path.join(path.dirname(snapshotPath(snapshot, "SSTT.db")), "../../golden/memory-extract");
 mkdirSync(outDir, { recursive: true });
+const excludedDir = path.join(path.dirname(outDir), "memory-extract-excluded");
 
 const chatIds = listSeoriChats(db);
 const aliases = buildAliases(db, chatIds);
@@ -67,7 +68,9 @@ let written = 0;
 for (const [i, p] of picked.entries()) {
   const id = `me-${String(i + 1).padStart(3, "0")}`;
   const file = path.join(outDir, `${id}.json`);
-  if (existsSync(file)) continue; // 이미 라벨링 중인 파일은 덮어쓰지 않는다
+  // 이미 라벨링 중인 파일, 골든셋에서 뺀 파일(excluded)은 다시 쓰지 않는다.
+  // 같은 seed면 앞쪽 선택이 그대로라서, --count만 늘려 뒤에 새 케이스를 덧붙일 수 있다.
+  if (existsSync(file) || existsSync(path.join(excludedDir, `${id}.json`))) continue;
   const golden: GoldenCase = {
     id,
     source: { snapshot: `${snapshot}/SSTT`, chatId: p.chatId, fromMessageId: p.window[0]!.id, toMessageId: p.window.at(-1)!.id },

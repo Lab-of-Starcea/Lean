@@ -1,40 +1,30 @@
 // 자동 개선 루프용 골든셋 분할: dev(프롬프트를 고칠 때 보는 쪽) / holdout(마지막에 한 번만 재는 쪽).
-// 사용: pnpm split:memory-extract [--seed 20261128] [--holdout 12]
-// 출력: data/golden/memory-extract-split.json  { seed, dev: [...], holdout: [...] } (이미 있으면 덮어쓰지 않는다)
-// 빈 구간 여부 × 1:1/다인원 층마다 비율대로 나눠서 두 쪽의 성격을 맞춘다.
-import { existsSync, writeFileSync } from "node:fs";
+// 사용: pnpm split:memory-extract
+// 2026-11-28 결정: 지금 검토가 끝난 케이스(36개)를 dev로 고정한다. 그 뒤에 추가로 뽑아 검토하는 케이스는 모두 holdout이다.
+// 출력: data/golden/memory-extract-split.json  { createdAt, dev: [...] } (이미 있으면 덮어쓰지 않는다)
+//   --cases에 넘길 목록:  pnpm split:memory-extract --print dev | holdout
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { loadGoldenDir } from "../../src/modules/memory-extract/golden.ts";
-import { seededRandom, shuffle } from "../../src/modules/memory-extract/windows.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const { values } = parseArgs({ options: { seed: { type: "string", default: "20261128" }, holdout: { type: "string", default: "12" } } });
+const { values } = parseArgs({ options: { print: { type: "string" } } });
 const out = path.join(ROOT, "data/golden/memory-extract-split.json");
-if (existsSync(out)) {
-  console.log(`이미 있음: ${path.relative(ROOT, out)} (분할은 한 번 정하면 바꾸지 않는다)`);
-  process.exit(0);
-}
+const cases = loadGoldenDir(path.join(ROOT, "data/golden/memory-extract")).map((x) => x.golden);
 
-const cases = loadGoldenDir(path.join(ROOT, "data/golden/memory-extract")).map((x) => x.golden).filter((g) => g.labeledBy === "human");
-const rand = seededRandom(Number(values.seed));
-const strata = new Map<string, string[]>();
-for (const g of cases) {
-  const users = new Set(g.input.messages.map((m) => m.userKey).filter(Boolean));
-  const key = `${g.expected.length === 0 ? "empty" : "has"}-${users.size > 1 ? "multi" : "solo"}`;
-  strata.set(key, [...(strata.get(key) ?? []), g.id]);
+if (!existsSync(out)) {
+  const dev = cases.filter((g) => g.labeledBy === "human").map((g) => g.id).sort();
+  writeFileSync(out, JSON.stringify({ createdAt: new Date().toISOString(), dev }, null, 2) + "\n");
+  console.error(`dev ${dev.length}개로 고정 → ${path.relative(ROOT, out)}`);
 }
-const ratio = Number(values.holdout) / cases.length;
-const dev: string[] = [], holdout: string[] = [];
-for (const key of [...strata.keys()].sort()) {
-  const ids = shuffle(strata.get(key)!.sort(), rand);
-  const n = Math.round(ids.length * ratio);
-  holdout.push(...ids.slice(0, n));
-  dev.push(...ids.slice(n));
-}
-dev.sort(); holdout.sort();
-writeFileSync(out, JSON.stringify({ seed: Number(values.seed), dev, holdout }, null, 2) + "\n");
-console.log(`dev ${dev.length}개 / holdout ${holdout.length}개 → ${path.relative(ROOT, out)}`);
-console.log(`dev: ${dev.join(",")}`);
-console.log(`holdout: ${holdout.join(",")}`);
+const devSet = new Set((JSON.parse(readFileSync(out, "utf8")) as { dev: string[] }).dev);
+const dev = cases.filter((g) => devSet.has(g.id)).map((g) => g.id);
+// holdout은 사람이 검토를 마친 것만 (초안은 확정 점수에 못 쓴다)
+const holdout = cases.filter((g) => !devSet.has(g.id) && g.labeledBy === "human").map((g) => g.id);
+const pending = cases.filter((g) => !devSet.has(g.id) && g.labeledBy !== "human").length;
+
+if (values.print === "dev") console.log(dev.join(","));
+else if (values.print === "holdout") console.log(holdout.join(","));
+else console.log(`dev ${dev.length}개 / holdout ${holdout.length}개 (검토 대기 ${pending}개)`);
