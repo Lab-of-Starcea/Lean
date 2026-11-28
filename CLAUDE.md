@@ -14,7 +14,7 @@ AI 캐릭터 제품(이전 구현: Erica / 캐릭터 "서리")의 핵심 로직�
 
 ## 데이터 규칙 (중요)
 
-- `data/raw/<날짜>/`의 `app.db`, `SSTT.db`는 Erica 운영 DB의 고정 스냅샷이다. **실제 사용자 대화**가 들어 있다.
+- `data/raw/<날짜>/`의 `SSTT.db`(와 예전 `app.db`)는 Erica 운영 DB의 고정 스냅샷이다. **app.db(20261126)는 2026-11-28 iMac 초기화로 유실됐다.** 지금 쓰는 것은 `data/raw/20261020/SSTT.db`다. **실제 사용자 대화**가 들어 있다.
   - 읽기 전용(`chmod 444`)이다. 수정하지 않는다. 열 때는 `node:sqlite`의 `readOnly: true` 또는 `sqlite3 -readonly`.
   - 원본은 `~/Library/Application Support/Erica/`에 있다. 원본은 앱이 사용 중이므로 직접 실험하지 않는다.
 - `data/raw/`, `data/golden/`, `data/runs/`, `.env`는 git에서 제외된다. **실제 대화 내용을 커밋하거나, 커밋되는 문서·코드·이슈·PR에 인용하지 않는다.**
@@ -24,7 +24,8 @@ AI 캐릭터 제품(이전 구현: Erica / 캐릭터 "서리")의 핵심 로직�
 ## 구조
 
 ```
-src/core/snapshot.ts              스냅샷 DB 읽기 (messages → ChatMessage)
+src/core/snapshot.ts              스냅샷 경로 + (유실된) app.db 읽기
+src/core/sstt.ts                  SSTT 스냅샷 읽기 (턴 → ChatMessage, 서리 대화방 필터, 고정 가명)
 src/modules/<모듈>/SPEC.md        모듈 스펙 (입출력 계약, 측정 항목)
 src/modules/<모듈>/LABELING.md    골든셋 라벨링 기준과 확정된 결정 사항
 src/modules/<모듈>/*.ts           구현과 테스트 (*.test.ts, node:test)
@@ -49,9 +50,10 @@ pnpm review:memory-extract        # 검토용 마크다운 생성 (data/golden/m
 
 1. **기억 추출 (memory-extract)** ← 진행 중
    - 1a 대화 → 기억 후보 / 1b 기존 기억과 비교·갱신 / 1c 요약 — 셋을 분리해서 각각 측정
-   - 완료: 1a 스펙, 구간 분할(`windows.ts`), 골든셋 초안 40개(라벨 초안, 기대 기억 23 · 빈 구간 26 · 함정 187), 라벨링 기준 6개 확정
-   - 남음: 골든셋 사람 검토(웹 검토 앱: `scripts/memory-extract/review-server.ts`는 있음, `review-app.html` 화면은 미작성) → Erica 기준선 재실행 → 채점기 → Lean v1 프롬프트
-2. 기억 검색 — `memory_recall_traces` 9,080건으로 평가 가능
+   - 완료: 1a 스펙, 구간 분할(`windows.ts`), 라벨링 결정 9개
+   - 2026-11-28 app.db 유실 → 골든셋·기준선 결과도 사라짐. 대화 출처를 SSTT로 바꿔 골든셋을 다시 뽑는다(결정 8·9).
+   - 남음: SSTT 골든셋 40개 재샘플링 → 라벨 초안 → 사람 검토 → Erica 기준선 재실행 → 채점 → Lean v1 프롬프트
+2. 기억 검색 — `memory_recall_traces`가 유실돼 평가셋을 1a 결과로 새로 만들어야 한다
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성
 

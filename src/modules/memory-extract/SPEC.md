@@ -73,7 +73,7 @@ Erica와 달라진 점:
 ```ts
 type GoldenCase = {
   id: string;
-  source: { snapshot: "20261126"; chatId: string; fromMessageId: string; toMessageId: string };
+  source: { snapshot: string; chatId: string; fromMessageId: string; toMessageId: string };
   input: ExtractInput;
   expected: Array<{
     subjectUserKey: string | null;       // null = channel
@@ -91,7 +91,8 @@ type GoldenCase = {
 Erica의 실제 압축 구간은 DB에 남아 있지 않다(`chat_summaries`는 대화방마다 최신 1행만 남는다). 그래서 Lean은 구간을 새로 정한다.
 - 한 대화방에서 연속된 메시지 **40개**
 - 구간 사이 간격이 6시간 이상 벌어지면 그 자리에서 구간을 끊는다.
-- 대화방 종류(1:1 / 다인원)와 Erica 후보 유무가 골고루 섞이도록 뽑는다.
+- 대화방 종류(1:1 / 다인원)가 골고루 섞이도록 뽑는다. (app.db 시절에는 Erica 후보 유무로도 나눴다.)
+- 대화 출처는 SSTT 스냅샷이다(LABELING.md 결정 9). SSTT는 봇에게 말을 건 턴만 저장하므로, 다인원 방에서 서리를 부르지 않은 사람의 말은 구간에 없다.
 
 Erica 기준선은 DB에 저장된 결과를 쓰지 않고, **같은 구간에 Erica 프롬프트를 다시 돌려서** 비교한다.
 
