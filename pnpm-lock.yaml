@@ -12,9 +12,6 @@ importers:
         specifier: ^1.14.0
         version: 1.14.0
     devDependencies:
-      '@anthropic-ai/sdk':
-        specifier: ^1.14.0
-        version: 1.14.0
       '@types/node':
         specifier: ^22.20.7
         version: 22.20.7
