@@ -1,6 +1,6 @@
 // Lean 기억 추출 프롬프트를 골든셋 구간에 돌려 실행 결과를 만든다. 채점은 score:memory-extract가 한다.
 //
-//   pnpm extract:memory-extract [--model claude-sonnet-5-5] [--limit N] [--cases me-001,me-002] [--run-id ID] [--concurrency 4]
+//   pnpm extract:memory-extract [--prompt lean-v1] [--model claude-sonnet-5-5] [--limit N] [--cases me-001,me-002] [--run-id ID] [--concurrency 4]
 //
 // 출력: data/runs/memory-extract/<runId>/ (git 제외). 이미 있는 케이스 파일은 건너뛴다(이어 돌리기).
 // 골든셋 위치는 GOLDEN_DIR 환경 변수로 바꿀 수 있다(기본 data/golden/memory-extract).
@@ -26,10 +26,10 @@ type CaseDebug = { caseId: string; stopReason: string | null; latencyMs: number;
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const GOLDEN_DIR = path.resolve(process.env.GOLDEN_DIR ?? path.join(ROOT, "data/golden/memory-extract"));
-const PROMPT_FILE = path.join(ROOT, "src/modules/memory-extract/prompts/lean-v1.md");
 
 const { values: args } = parseArgs({
   options: {
+    prompt: { type: "string", default: LEAN_V1_PROMPT_VERSION }, // prompts/<이름>.md. 입력 형식·파싱은 v1과 같다
     model: { type: "string", default: "claude-sonnet-5-5" },
     limit: { type: "string" },
     cases: { type: "string" },
@@ -37,6 +37,9 @@ const { values: args } = parseArgs({
     concurrency: { type: "string", default: "4" }
   }
 });
+const PROMPT_FILE = path.join(ROOT, "src/modules/memory-extract/prompts", `${args.prompt}.md`);
+const PROMPT_VERSION = args.prompt!;
+const PROMPT_TEMPLATE = readFileSync(PROMPT_FILE, "utf8");
 
 const MAX_TOKENS = 4000; // Erica 기준선과 같다
 const model = args.model!;
@@ -44,7 +47,7 @@ const thinkingOff = model.startsWith("claude-sonnet-5-5");
 const promptHash = createHash("sha256").update(readFileSync(PROMPT_FILE)).digest("hex").slice(0, 8);
 
 async function runCase(client: Anthropic, g: GoldenCase): Promise<{ out: CaseOutput; debug: CaseDebug }> {
-  const { system, user, refs } = buildLeanV1Prompt(g.input);
+  const { system, user, refs } = buildLeanV1Prompt(g.input, PROMPT_TEMPLATE);
   const started = Date.now();
   try {
     const res = await client.messages.create({
@@ -94,7 +97,7 @@ async function main() {
   }
   if (args.limit) cases = cases.slice(0, Number(args.limit));
 
-  const runId = args["run-id"] ?? `${LEAN_V1_PROMPT_VERSION}__${model}__${new Date().toISOString().slice(0, 10)}`;
+  const runId = args["run-id"] ?? `${PROMPT_VERSION}__${model}__${new Date().toISOString().slice(0, 10)}`;
   const runDir = path.join(ROOT, "data/runs/memory-extract", runId);
   const outputsDir = path.join(runDir, "outputs");
   const debugDir = path.join(runDir, "debug");
@@ -102,9 +105,9 @@ async function main() {
   mkdirSync(debugDir, { recursive: true });
   const meta = {
     runId,
-    system: LEAN_V1_PROMPT_VERSION,
+    system: PROMPT_VERSION,
     model,
-    promptVersion: `${LEAN_V1_PROMPT_VERSION}@${promptHash}`,
+    promptVersion: `${PROMPT_VERSION}@${promptHash}`,
     createdAt: new Date().toISOString(),
     params: {
       max_tokens: MAX_TOKENS,
@@ -112,7 +115,7 @@ async function main() {
       temperature: "omitted"
     },
     notes: [
-      "프롬프트: src/modules/memory-extract/prompts/lean-v1.md (promptVersion의 해시는 이 파일의 sha256 앞 8자리)",
+      `프롬프트: src/modules/memory-extract/prompts/${PROMPT_VERSION}.md (promptVersion의 해시는 이 파일의 sha256 앞 8자리)`,
       "메시지는 m번호, 사용자는 u번호로 보여 주고 응답의 번호를 실제 id·userKey로 되돌렸다",
       "후처리 없음: 개수 상한·안전 필터·내용 수정 없이 모델 출력을 그대로 채점한다"
     ]

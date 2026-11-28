@@ -1,6 +1,7 @@
 // 실행 결과(run) 하나를 골든셋으로 채점한다.
 // 사용: pnpm score:memory-extract <runId> [--no-judge] [--judge-model claude-opus-5-5] [--effort high] [--concurrency 4]
 //        [--unscored evidence,category]  (meta.json의 unscoredFields와 합친다)
+//        [--cases me-001,me-002]  (이 케이스만 채점. 자동 개선 루프의 dev/holdout 분할용)
 //   결과: data/runs/memory-extract/<runId>/score.json, score.md
 //   판정 캐시: data/runs/memory-extract/.judge-cache/ (골든셋 라벨이나 출력이 바뀐 케이스만 다시 판정)
 import { writeFileSync } from "node:fs";
@@ -25,6 +26,7 @@ const { values, positionals } = parseArgs({
     effort: { type: "string", default: "high" },
     unscored: { type: "string", default: "" },
     concurrency: { type: "string", default: "4" },
+    cases: { type: "string", default: "" },
     golden: { type: "string", default: path.join(root, "data/golden/memory-extract") },
     runs: { type: "string", default: path.join(root, "data/runs/memory-extract") }
   }
@@ -42,11 +44,15 @@ try {
   // .env가 없으면 환경 변수를 그대로 쓴다
 }
 
+const wantedCases = new Set(values.cases!.split(",").map((s) => s.trim()).filter(Boolean));
 const goldens = loadGoldenDir(values.golden!).map(({ file, golden }) => {
   const errors = validateGoldenCase(golden);
   if (errors.length) throw new Error(`골든셋 형식 오류 ${file}: ${errors.join("; ")} — pnpm validate:memory-extract 먼저`);
   return golden;
-});
+}).filter((g) => wantedCases.size === 0 || wantedCases.has(g.id));
+if (wantedCases.size > 0 && goldens.length !== wantedCases.size) {
+  throw new Error(`--cases 중 골든셋에 없는 케이스가 있음 (${wantedCases.size}개 중 ${goldens.length}개만 찾음)`);
+}
 const runDir = path.join(values.runs!, runId);
 const { meta, outputs } = loadRun(runDir);
 
