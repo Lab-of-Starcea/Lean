@@ -1,7 +1,7 @@
 // 추출 실행 결과(run)의 파일 형식과 규칙 기반 형식 검사.
 // 기준선(Erica)과 Lean 프롬프트 모두 이 형식으로 결과를 남기고, 채점기는 이것만 읽는다.
 //
-// data/runs/memory-extract/<runId>/
+// data/runs/extract/<runId>/
 //   meta.json                RunMeta
 //   outputs/<caseId>.json    RunCaseOutput
 import { existsSync, readdirSync, readFileSync } from "node:fs";

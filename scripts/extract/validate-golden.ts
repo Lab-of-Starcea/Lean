@@ -1,10 +1,10 @@
 // 골든셋 형식 검증과 현황 요약.
-// 사용: pnpm validate:memory-extract
+// 사용: pnpm validate:extract
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadGoldenDir, validateGoldenCase } from "../../src/modules/memory-extract/golden.ts";
+import { loadGoldenDir, validateGoldenCase } from "../../src/modules/extract/golden.ts";
 
-const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../data/golden/memory-extract");
+const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../data/golden/extract");
 const cases = loadGoldenDir(dir);
 
 let bad = 0;

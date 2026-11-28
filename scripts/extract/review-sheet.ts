@@ -1,15 +1,15 @@
 // 골든셋을 사람이 검토하기 쉬운 마크다운 한 장으로 만든다.
-// 사용: pnpm review:memory-extract [--only-draft]
-// 출력: data/golden/memory-extract-review.md (git 제외)
+// 사용: pnpm review:extract [--only-draft]
+// 출력: data/golden/extract-review.md (git 제외)
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { loadGoldenDir } from "../../src/modules/memory-extract/golden.ts";
+import { loadGoldenDir } from "../../src/modules/extract/golden.ts";
 
 const { values } = parseArgs({ options: { "only-draft": { type: "boolean", default: false } } });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../data/golden");
-const cases = loadGoldenDir(path.join(root, "memory-extract")).filter(
+const cases = loadGoldenDir(path.join(root, "extract")).filter(
   ({ golden }) => !values["only-draft"] || golden.labeledBy === "draft"
 );
 
@@ -17,7 +17,7 @@ const esc = (s: string) => s.replace(/\r?\n/g, " ⏎ ").replace(/\|/g, "\\|");
 const lines: string[] = [
   "# 기억 추출 골든셋 검토",
   "",
-  "기준: `src/modules/memory-extract/LABELING.md`. 고칠 것은 해당 JSON 파일에서 직접 고치고, 검토가 끝나면 `labeledBy`를 `\"human\"`으로 바꾼다.",
+  "기준: `src/modules/extract/LABELING.md`. 고칠 것은 해당 JSON 파일에서 직접 고치고, 검토가 끝나면 `labeledBy`를 `\"human\"`으로 바꾼다.",
   "",
   `총 ${cases.length}개`,
   ""
@@ -54,6 +54,6 @@ for (const { file, golden: g } of cases) {
   lines.push(``, `</details>`, ``);
 }
 
-const out = path.join(root, "memory-extract-review.md");
+const out = path.join(root, "extract-review.md");
 writeFileSync(out, lines.join("\n"));
 console.log(`${cases.length}개 → ${out}`);

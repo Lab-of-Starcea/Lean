@@ -1,7 +1,7 @@
 # macOS 네이티브 느낌 UI 레퍼런스 (Lean 웹 도구용)
 
 2026-11-26 정리. Lean의 로컬 웹 도구(골든셋 검토 앱 등)를 "애플 네이티브 앱처럼" 만들 때 쓰는 기준.
-적용 예: `scripts/memory-extract/review-app.html`.
+적용 예: `scripts/extract/review-app.html`.
 
 ## 1. 출처
 
@@ -119,6 +119,6 @@ HIG는 시스템 색을 하드코딩하지 말라고 한다(OS마다 바뀜). �
 
 | 번호 | 도구 |
 |---|---|
-| System 1 | 골든셋 검토 앱 (`scripts/memory-extract/review-app.html`) |
+| System 1 | Lean Extract 골든셋 검토 앱 (`scripts/extract/review-app.html`) |
 
 새 도구를 만들면 다음 번호를 쓰고 이 표에 한 줄 추가한다.

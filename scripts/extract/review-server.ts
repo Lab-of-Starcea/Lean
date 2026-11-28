@@ -1,18 +1,18 @@
 // 골든셋 검토용 로컬 웹 앱. 실제 대화가 들어 있으니 localhost에서만 연다.
-// 사용: pnpm review-app:memory-extract  →  http://localhost:4173
-//      GOLDEN_DIR=/path/to/data/golden/memory-extract pnpm review-app:memory-extract
+// 사용: pnpm review-app:extract  →  http://localhost:4173
+//      GOLDEN_DIR=/path/to/data/golden/extract pnpm review-app:extract
 import { createServer } from "node:http";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadGoldenDir, validateGoldenCase } from "../../src/modules/memory-extract/golden.ts";
-import type { GoldenCase } from "../../src/modules/memory-extract/types.ts";
+import { loadGoldenDir, validateGoldenCase } from "../../src/modules/extract/golden.ts";
+import type { GoldenCase } from "../../src/modules/extract/types.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // 다른 체크아웃(worktree 등)에서 띄울 때는 GOLDEN_DIR로 골든셋 폴더를 직접 가리킬 수 있다.
-const dir = path.resolve(process.env.GOLDEN_DIR ?? path.join(here, "../../data/golden/memory-extract"));
+const dir = path.resolve(process.env.GOLDEN_DIR ?? path.join(here, "../../data/golden/extract"));
 const page = path.join(here, "review-app.html");
-const labeling = path.resolve(here, "../../src/modules/memory-extract/LABELING.md");
+const labeling = path.resolve(here, "../../src/modules/extract/LABELING.md");
 const brandDir = path.resolve(here, "../../assets/brand");
 const BRAND_TYPES: Record<string, string> = { ".png": "image/png", ".svg": "image/svg+xml" };
 // seori.info와 같은 글꼴(온글잎 콘콘체). 파일은 assets/fonts/ 에 있다 (배포 허락: assets/fonts/README.md).

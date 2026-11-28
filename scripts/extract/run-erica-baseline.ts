@@ -1,8 +1,8 @@
 // Erica 기억 추출 프롬프트를 골든셋 구간에 다시 돌려 기준선 출력을 만든다.
 //
-//   pnpm baseline:memory-extract [--model claude-sonnet-5-5] [--limit N] [--cases me-001,me-002] [--run-id ID] [--concurrency 4]
+//   pnpm baseline:extract [--model claude-sonnet-5-5] [--limit N] [--cases me-001,me-002] [--run-id ID] [--concurrency 4]
 //
-// 출력: data/runs/memory-extract/<runId>/ (git 제외). 이미 있는 케이스 파일은 건너뛴다(이어 돌리기).
+// 출력: data/runs/extract/<runId>/ (git 제외). 이미 있는 케이스 파일은 건너뛴다(이어 돌리기).
 // Erica 후처리용 안전 장치(개인정보 가림, 안전 분류기)는 Erica 저장소(ERICA_DIR, 기본 ~/Desktop/Erica)에서
 // 수정 없이 불러온다.
 import Anthropic from "@anthropic-ai/sdk";
@@ -12,11 +12,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { loadGoldenDir } from "../../src/modules/memory-extract/golden.ts";
-import { buildEricaPrompt, parseEricaOutput, type EricaFilters } from "../../src/modules/memory-extract/erica-baseline.ts";
-import type { ExtractOutput, GoldenCase } from "../../src/modules/memory-extract/types.ts";
+import { loadGoldenDir } from "../../src/modules/extract/golden.ts";
+import { buildEricaPrompt, parseEricaOutput, type EricaFilters } from "../../src/modules/extract/erica-baseline.ts";
+import type { ExtractOutput, GoldenCase } from "../../src/modules/extract/types.ts";
 
-// 실행 결과 형식은 채점기(score:memory-extract)와 맞춘다.
+// 실행 결과 형식은 채점기(score:extract)와 맞춘다.
 //   <runId>/meta.json              { runId, system, model, promptVersion, createdAt, ... }
 //   <runId>/outputs/<caseId>.json  { caseId, raw, output | null, error? }
 //   <runId>/debug/<caseId>.json    Erica 중간 산출물(summary, newFacts, 버려진 후보), 토큰 사용량. 채점에 쓰지 않는다.
@@ -24,7 +24,7 @@ type CaseOutput = { caseId: string; raw: string; output: ExtractOutput | null; e
 type CaseDebug = { caseId: string; stopReason: string | null; latencyMs: number; usage?: Record<string, number>; extra?: Record<string, unknown> };
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const GOLDEN_DIR = path.join(ROOT, "data/golden/memory-extract");
+const GOLDEN_DIR = path.join(ROOT, "data/golden/extract");
 
 const { values: args } = parseArgs({
   options: {
@@ -49,7 +49,7 @@ const params = {
 
 async function loadEricaFilters(): Promise<EricaFilters> {
   const ericaDir = path.resolve(process.env.ERICA_DIR ?? path.join(os.homedir(), "Desktop/Erica"));
-  register(pathToFileURL(path.join(ROOT, "scripts/memory-extract/erica-alias-hook.mjs")));
+  register(pathToFileURL(path.join(ROOT, "scripts/extract/erica-alias-hook.mjs")));
   const pii = await import(pathToFileURL(path.join(ericaDir, "src/lib/mercury/pii.ts")).href);
   const classifier = await import(pathToFileURL(path.join(ericaDir, "src/lib/mercury/classifier.ts")).href);
   return {
@@ -114,7 +114,7 @@ async function main() {
   if (args.limit) cases = cases.slice(0, Number(args.limit));
 
   const runId = args["run-id"] ?? `erica-compact__${model}__${new Date().toISOString().slice(0, 10)}`;
-  const runDir = path.join(ROOT, "data/runs/memory-extract", runId);
+  const runDir = path.join(ROOT, "data/runs/extract", runId);
   const outputsDir = path.join(runDir, "outputs");
   const debugDir = path.join(runDir, "debug");
   mkdirSync(outputsDir, { recursive: true });

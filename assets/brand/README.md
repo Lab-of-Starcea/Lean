@@ -10,4 +10,4 @@
 
 - 배경이 투명이라 밝은·어두운 화면 모두에서 쓸 수 있다.
 - 웹 페이지에서는 가벼운 `lean-logo.png`를 쓰고, 탭 아이콘은 `lean-icon.png`를 쓴다.
-- 예시: `scripts/memory-extract/review-app.html` (서버가 `/assets/brand/*`로 내준다).
+- 예시: `scripts/extract/review-app.html` (서버가 `/assets/brand/*`로 내준다).

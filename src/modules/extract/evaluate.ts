@@ -1,4 +1,4 @@
-// 골든셋 + 실행 결과 → 판정(캐시) → 점수. CLI(scripts/memory-extract/score.ts)와 테스트가 같이 쓴다.
+// 골든셋 + 실행 결과 → 판정(캐시) → 점수. CLI(scripts/extract/score.ts)와 테스트가 같이 쓴다.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { checkFormat } from "./run.ts";

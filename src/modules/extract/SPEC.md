@@ -1,4 +1,4 @@
-# 모듈 1a — 기억 추출 (memory-extract)
+# Lean Extract — 기억 추출 (모듈 1a)
 
 > 대화 구간 하나를 받아, **장기적으로 기억할 가치가 있는 사실**만 구조화해서 돌려준다.
 > 요약(1c)과 기존 기억과의 병합(1b)은 이 모듈의 책임이 아니다.
@@ -71,7 +71,7 @@ Erica와 달라진 점:
 기준선(Erica)과 Lean 프롬프트 모두 같은 형식으로 남기고, 채점기는 이것만 읽는다 (`run.ts`).
 
 ```
-data/runs/memory-extract/<runId>/        (git 제외)
+data/runs/extract/<runId>/        (git 제외)
   meta.json               { runId, system, model, promptVersion, createdAt, unscoredFields? }
   outputs/<caseId>.json   { caseId, raw, output: ExtractOutput | null, error? }
   score.json, score.md    채점기가 쓴다
@@ -82,7 +82,7 @@ data/runs/memory-extract/<runId>/        (git 제외)
 - Erica처럼 다른 형식으로 답하는 시스템은 실행 스크립트가 변환해서 넣는다. 그 시스템이 내지 않아 기본값으로 채운 필드는 `unscoredFields`에 적는다 (Erica: `["evidence", "category"]`, 각각 빈 배열과 `"event"`로 채움). 적힌 필드는 형식 오류에 넣지 않고, 보고서 머리에 "채점 제외 필드"로 표시한다. meta.json을 고치지 않고 `--unscored evidence,category`로 줘도 된다.
 - category는 원래 점수 항목이 아니다. 형식 검사(허용된 값인지)에만 쓰인다.
 
-## 채점 (`score.ts`, `pnpm score:memory-extract <runId>`)
+## 채점 (`score.ts`, `pnpm score:extract <runId>`)
 
 LLM 판정기는 케이스마다 한 번 호출되어 **대응 관계만** 판정한다. 점수 계산은 코드가 한다.
 - `matches`: expected ↔ 추출 기억 1:1 매칭 (내용만 본다. subject·importance는 규칙으로 따로 잰다)
@@ -101,13 +101,13 @@ LLM 판정기는 케이스마다 한 번 호출되어 **대응 관계만** 판�
 | (참고) 빈 구간 정답 | expected가 빈 구간에서 아무것도 뽑지 않은 비율 |
 
 - **확정 점수는 `labeledBy: "human"` 케이스만으로 낸다.** 초안 포함 점수는 참고치로 따로 보인다.
-- 판정 결과는 `data/runs/memory-extract/.judge-cache/`에 캐시한다. 키는 판정기·판정 버전(`JUDGE_VERSION`)·대화·expected·mustNot·추출 기억이다. 골든셋 검토로 라벨이 바뀐 케이스만 다시 판정된다.
+- 판정 결과는 `data/runs/extract/.judge-cache/`에 캐시한다. 키는 판정기·판정 버전(`JUDGE_VERSION`)·대화·expected·mustNot·추출 기억이다. 골든셋 검토로 라벨이 바뀐 케이스만 다시 판정된다.
 - 판정기 없이(`--no-judge`) 돌리면 규칙 항목만 나온다. 빈 출력과 파싱 실패 케이스는 판정기 없이도 확정된다.
 - 판정기 자체의 정확도는 아직 재지 않았다. 사람 검토가 끝난 케이스로 판정 결과를 표본 검토해서 기록한다.
 
 ## 골든셋 형식
 
-`data/golden/memory-extract/*.json` (실제 대화 포함 → git 제외)
+`data/golden/extract/*.json` (실제 대화 포함 → git 제외)
 
 ```ts
 type GoldenCase = {

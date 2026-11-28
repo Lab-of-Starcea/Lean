@@ -10,5 +10,5 @@ Lean 웹 도구의 기본 글꼴. 2026-11-26 결정.
 
 ## 쓰는 법
 
-검토 서버(`scripts/memory-extract/review-server.ts`)가 이 폴더의 글꼴 파일을 `/assets/fonts/brand`로 내준다.
+검토 서버(`scripts/extract/review-server.ts`)가 이 폴더의 글꼴 파일을 `/assets/fonts/brand`로 내준다.
 파일 이름에 `corncorn`이 들어간 파일을 우선 쓴다. Mac에 글꼴이 설치돼 있으면 그쪽을 먼저 쓴다.

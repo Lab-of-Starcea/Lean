@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>골든셋 검토 · 기억 추출</title>
+<title>Lean Extract · 골든셋 검토</title>
 <link rel="icon" type="image/png" href="/assets/brand/lean-icon.png">
 <!-- 실제 대화가 들어 있으므로 외부 리소스를 하나도 불러오지 않는다. -->
 <!-- 디자인 기준: macOS 소스 리스트 + 콘텐츠 + 인스펙터 (Apple HIG). 참고: docs/design/macos-native-ui.md -->
@@ -281,7 +281,7 @@ kbd { font: 10.5px ui-monospace, "SF Mono", Menlo, monospace; border: .5px solid
 <div class="window">
   <header class="toolbar">
     <div class="brand"><span class="lockup"><img src="/assets/brand/lean-logo.png" alt="Lean"><span class="system">System 1</span></span></div>
-    <div class="title"><h1 id="title">골든셋 검토</h1><p id="subtitle">불러오는 중…</p></div>
+    <div class="title"><h1 id="title">Lean Extract · 골든셋 검토</h1><p id="subtitle">불러오는 중…</p></div>
     <div class="actions">
       <span class="saved" id="saved"></span>
       <button class="icon-btn" id="openGuide" title="라벨링 기준 전문 (?)"></button>
@@ -395,7 +395,7 @@ function importanceLabels() {
   return out;
 }
 
-// ---------- 검증: src/modules/memory-extract/golden.ts 의 validateGoldenCase 와 같은 규칙 ----------
+// ---------- 검증: src/modules/extract/golden.ts 의 validateGoldenCase 와 같은 규칙 ----------
 function validate(g, d) {
   const botName = g.input.bot.name;
   const keys = new Set(g.input.messages.map((m) => m.userKey).filter(Boolean));
@@ -496,7 +496,7 @@ function renderContent() {
   const first = localParts(g.input.messages[0]?.createdAt || Date.now());
   const last = localParts(g.input.messages.at(-1)?.createdAt || Date.now());
 
-  $("title").textContent = g.id;
+  $("title").textContent = `Lean Extract · ${g.id}`;
   $("subtitle").textContent = `메시지 ${g.input.messages.length}개 · 참여자 ${sp.length}명 · ${first.short} ${first.time}–${last.short === first.short ? "" : last.short + " "}${last.time}`;
   $("subtitle").title = `${c.file} · 대화방 ${g.source.chatId}`;
 
@@ -954,7 +954,7 @@ window.addEventListener("unhandledrejection", (e) => status(`화면 오류: ${e.
     return;
   }
   renderList();
-  if (!S.cases.length) { $("content").replaceChildren(h("div", { class: "placeholder" }, "data/golden/memory-extract/ 에 케이스가 없어요.")); updateToolbar(); return; }
+  if (!S.cases.length) { $("content").replaceChildren(h("div", { class: "placeholder" }, "data/golden/extract/ 에 케이스가 없어요.")); updateToolbar(); return; }
   const fromHash = S.cases.findIndex((c) => `#${c.golden.id}` === location.hash);
   const firstDraft = S.cases.findIndex((c) => c.golden.labeledBy === "draft");
   go(fromHash !== -1 ? fromHash : firstDraft !== -1 ? firstDraft : 0);

@@ -1,7 +1,7 @@
 // Claude로 의미 판정을 하는 Judge 구현. 응답 정리(sanitize)는 호출하는 쪽(judgeCases)이 한다.
 import Anthropic from "@anthropic-ai/sdk";
-import { JUDGE_SCHEMA, JUDGE_SYSTEM, buildJudgePrompt } from "../../src/modules/memory-extract/judge.ts";
-import type { Judge, JudgeRequest, JudgeResult } from "../../src/modules/memory-extract/judge.ts";
+import { JUDGE_SCHEMA, JUDGE_SYSTEM, buildJudgePrompt } from "../../src/modules/extract/judge.ts";
+import type { Judge, JudgeRequest, JudgeResult } from "../../src/modules/extract/judge.ts";
 
 export const DEFAULT_JUDGE_MODEL = "claude-opus-5-5";
 

@@ -1,7 +1,7 @@
 # 기억 추출 프롬프트 버전
 
 프롬프트를 바꾸면 새 파일(`lean-v2.md` …)로 만들고, 같은 골든셋으로 다시 재서 아래 표에 기록한다.
-실행: `pnpm extract:memory-extract` → 채점: `pnpm score:memory-extract <runId>`.
+실행: `pnpm run:extract` → 채점: `pnpm score:extract <runId>`.
 점수는 `labeledBy: "human"` 케이스로 낸 확정 점수만 적는다. 실제 대화 내용은 여기에 인용하지 않는다.
 
 ## 호출 조건 (Erica 기준선과 동일)
@@ -41,7 +41,7 @@ Erica 기준선 대비 바꾼 것과 노린 약점:
 
 ## 자동 개선 루프 (AUTO-LOOP.md, dev = 검토된 36개)
 
-분할: `pnpm split:memory-extract` → dev 36 / holdout(새 64개, 검토 대기). 아래는 모두 **dev** 점수다. 프롬프트를 dev에 맞춰 고쳤으므로 최종 점수가 아니다. 최종 점수는 holdout 검토 뒤 한 번만 잰다.
+분할: `pnpm split:extract` → dev 36 / holdout(새 64개, 검토 대기). 아래는 모두 **dev** 점수다. 프롬프트를 dev에 맞춰 고쳤으므로 최종 점수가 아니다. 최종 점수는 holdout 검토 뒤 한 번만 잰다.
 
 | 버전 | 추출 수 | recall | precision | F1 | attribution | mustNot 위반 | 빈 구간 정답 | 3인칭 | 토큰 (입력/출력) |
 |---|---|---|---|---|---|---|---|---|---|

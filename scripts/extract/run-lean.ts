@@ -1,9 +1,9 @@
-// Lean 기억 추출 프롬프트를 골든셋 구간에 돌려 실행 결과를 만든다. 채점은 score:memory-extract가 한다.
+// Lean 기억 추출 프롬프트를 골든셋 구간에 돌려 실행 결과를 만든다. 채점은 score:extract가 한다.
 //
-//   pnpm extract:memory-extract [--prompt lean-v1] [--model claude-sonnet-5-5] [--limit N] [--cases me-001,me-002] [--run-id ID] [--concurrency 4]
+//   pnpm run:extract [--prompt lean-v1] [--model claude-sonnet-5-5] [--limit N] [--cases me-001,me-002] [--run-id ID] [--concurrency 4]
 //
-// 출력: data/runs/memory-extract/<runId>/ (git 제외). 이미 있는 케이스 파일은 건너뛴다(이어 돌리기).
-// 골든셋 위치는 GOLDEN_DIR 환경 변수로 바꿀 수 있다(기본 data/golden/memory-extract).
+// 출력: data/runs/extract/<runId>/ (git 제외). 이미 있는 케이스 파일은 건너뛴다(이어 돌리기).
+// 골든셋 위치는 GOLDEN_DIR 환경 변수로 바꿀 수 있다(기본 data/golden/extract).
 //
 // Erica 기준선(run-erica-baseline.ts)과 공정하게 비교하려고 호출 조건을 똑같이 맞춘다:
 // 같은 모델, thinking 끔(between_tools), max_tokens 4000, temperature 생략, 시스템 프롬프트 캐시.
@@ -13,9 +13,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { loadGoldenDir } from "../../src/modules/memory-extract/golden.ts";
-import { buildLeanV1Prompt, LEAN_V1_PROMPT_VERSION, parseLeanV1Output, type ParseNote } from "../../src/modules/memory-extract/lean-v1.ts";
-import type { ExtractOutput, GoldenCase } from "../../src/modules/memory-extract/types.ts";
+import { loadGoldenDir } from "../../src/modules/extract/golden.ts";
+import { buildLeanV1Prompt, LEAN_V1_PROMPT_VERSION, parseLeanV1Output, type ParseNote } from "../../src/modules/extract/lean-v1.ts";
+import type { ExtractOutput, GoldenCase } from "../../src/modules/extract/types.ts";
 
 // 실행 결과 형식 (SPEC.md "실행 결과 형식")
 //   <runId>/meta.json              { runId, system, model, promptVersion, createdAt, ... }
@@ -25,7 +25,7 @@ type CaseOutput = { caseId: string; raw: string; output: ExtractOutput | null; e
 type CaseDebug = { caseId: string; stopReason: string | null; latencyMs: number; usage?: Record<string, number>; parseNotes?: ParseNote[] };
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const GOLDEN_DIR = path.resolve(process.env.GOLDEN_DIR ?? path.join(ROOT, "data/golden/memory-extract"));
+const GOLDEN_DIR = path.resolve(process.env.GOLDEN_DIR ?? path.join(ROOT, "data/golden/extract"));
 
 const { values: args } = parseArgs({
   options: {
@@ -37,7 +37,7 @@ const { values: args } = parseArgs({
     concurrency: { type: "string", default: "4" }
   }
 });
-const PROMPT_FILE = path.join(ROOT, "src/modules/memory-extract/prompts", `${args.prompt}.md`);
+const PROMPT_FILE = path.join(ROOT, "src/modules/extract/prompts", `${args.prompt}.md`);
 const PROMPT_VERSION = args.prompt!;
 const PROMPT_TEMPLATE = readFileSync(PROMPT_FILE, "utf8");
 
@@ -98,7 +98,7 @@ async function main() {
   if (args.limit) cases = cases.slice(0, Number(args.limit));
 
   const runId = args["run-id"] ?? `${PROMPT_VERSION}__${model}__${new Date().toISOString().slice(0, 10)}`;
-  const runDir = path.join(ROOT, "data/runs/memory-extract", runId);
+  const runDir = path.join(ROOT, "data/runs/extract", runId);
   const outputsDir = path.join(runDir, "outputs");
   const debugDir = path.join(runDir, "debug");
   mkdirSync(outputsDir, { recursive: true });
@@ -115,7 +115,7 @@ async function main() {
       temperature: "omitted"
     },
     notes: [
-      `프롬프트: src/modules/memory-extract/prompts/${PROMPT_VERSION}.md (promptVersion의 해시는 이 파일의 sha256 앞 8자리)`,
+      `프롬프트: src/modules/extract/prompts/${PROMPT_VERSION}.md (promptVersion의 해시는 이 파일의 sha256 앞 8자리)`,
       "메시지는 m번호, 사용자는 u번호로 보여 주고 응답의 번호를 실제 id·userKey로 되돌렸다",
       "후처리 없음: 개수 상한·안전 필터·내용 수정 없이 모델 출력을 그대로 채점한다"
     ]
@@ -144,7 +144,7 @@ async function main() {
   await Promise.all(Array.from({ length: Math.max(1, Number(args.concurrency)) }, worker));
   console.log(`완료. 실패 ${failed}개, 입력 토큰 ${totalIn}, 출력 토큰 ${totalOut}`);
   console.log(`결과: ${path.relative(ROOT, runDir)}`);
-  console.log(`채점: pnpm score:memory-extract ${runId}`);
+  console.log(`채점: pnpm score:extract ${runId}`);
 }
 
 await main();

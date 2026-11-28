@@ -1,14 +1,14 @@
 // SSTT 스냅샷에서 골든셋 초안(draft) 구간을 뽑는다.
-// 사용: pnpm sample:memory-extract [--count 40] [--seed 20261128] [--per-chat 2]
-// 출력: data/golden/memory-extract/<id>.json  (labeledBy: "draft", expected 비어 있음)
+// 사용: pnpm sample:extract [--count 40] [--seed 20261128] [--per-chat 2]
+// 출력: data/golden/extract/<id>.json  (labeledBy: "draft", expected 비어 있음)
 // 대화방 기준과 사용자 가명은 LABELING.md 결정 8·9. app.db 시절 ericaHints는 더 이상 없다.
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { snapshotPath } from "../../src/core/snapshot.ts";
 import { SSTT_BOT_NAME, SSTT_SNAPSHOT, buildAliases, listSeoriChats, loadSsttChatMessages, openSstt } from "../../src/core/sstt.ts";
-import { seededRandom, shuffle, splitWindows } from "../../src/modules/memory-extract/windows.ts";
-import type { ChatMessage, GoldenCase } from "../../src/modules/memory-extract/types.ts";
+import { seededRandom, shuffle, splitWindows } from "../../src/modules/extract/windows.ts";
+import type { ChatMessage, GoldenCase } from "../../src/modules/extract/types.ts";
 
 const { values } = parseArgs({
   options: {
@@ -24,9 +24,9 @@ const rand = seededRandom(Number(values.seed));
 const snapshot = values.snapshot!;
 
 const db = openSstt(snapshot);
-const outDir = path.join(path.dirname(snapshotPath(snapshot, "SSTT.db")), "../../golden/memory-extract");
+const outDir = path.join(path.dirname(snapshotPath(snapshot, "SSTT.db")), "../../golden/extract");
 mkdirSync(outDir, { recursive: true });
-const excludedDir = path.join(path.dirname(outDir), "memory-extract-excluded");
+const excludedDir = path.join(path.dirname(outDir), "extract-excluded");
 
 const chatIds = listSeoriChats(db);
 const aliases = buildAliases(db, chatIds);

@@ -8,14 +8,14 @@
   "scripts": {
     "typecheck": "tsc",
     "test": "node --test --disable-warning=ExperimentalWarning 'src/**/*.test.ts'",
-    "sample:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/sample-windows.ts",
-    "validate:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/validate-golden.ts",
-    "review:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/review-sheet.ts",
-    "review-app:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/review-server.ts",
-    "score:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/score.ts",
-    "baseline:memory-extract": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/memory-extract/run-erica-baseline.ts",
-    "extract:memory-extract": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/memory-extract/run-lean.ts",
-    "split:memory-extract": "node --disable-warning=ExperimentalWarning scripts/memory-extract/split-golden.ts"
+    "sample:extract": "node --disable-warning=ExperimentalWarning scripts/extract/sample-windows.ts",
+    "validate:extract": "node --disable-warning=ExperimentalWarning scripts/extract/validate-golden.ts",
+    "review:extract": "node --disable-warning=ExperimentalWarning scripts/extract/review-sheet.ts",
+    "review-app:extract": "node --disable-warning=ExperimentalWarning scripts/extract/review-server.ts",
+    "score:extract": "node --disable-warning=ExperimentalWarning scripts/extract/score.ts",
+    "baseline:extract": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/extract/run-erica-baseline.ts",
+    "run:extract": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/extract/run-lean.ts",
+    "split:extract": "node --disable-warning=ExperimentalWarning scripts/extract/split-golden.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

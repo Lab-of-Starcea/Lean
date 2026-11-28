@@ -1,5 +1,5 @@
 // 의미 판정(LLM judge)의 입출력 계약, 프롬프트, 응답 검증.
-// 실제 API 호출은 scripts/memory-extract/anthropic-judge.ts에 있다. 여기는 순수 함수만 둔다.
+// 실제 API 호출은 scripts/extract/anthropic-judge.ts에 있다. 여기는 순수 함수만 둔다.
 import { createHash } from "node:crypto";
 import type { ExtractedMemory, GoldenCase } from "./types.ts";
 

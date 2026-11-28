@@ -3,7 +3,7 @@
 // SSTT는 "봇에게 말을 건 턴" 단위로만 저장한다. 한 턴 = 사용자 메시지 1개 + 봇 답장 0~1개.
 // 사용자 표시 이름은 저장돼 있지 않아서 user_key마다 고정 가명(사용자N)을 붙인다.
 import { DatabaseSync } from "node:sqlite";
-import type { ChatMessage } from "../modules/memory-extract/types.ts";
+import type { ChatMessage } from "../modules/extract/types.ts";
 import { snapshotPath } from "./snapshot.ts";
 
 export const SSTT_SNAPSHOT = "20261020";
