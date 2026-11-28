@@ -1,5 +1,5 @@
 // 골든셋 검토용 로컬 웹 앱. 실제 대화가 들어 있으니 localhost에서만 연다.
-// 사용: pnpm review-app:extract  →  http://localhost:4173
+// 사용: pnpm review-app:extract  →  http://localhost:4173  (Lean Update 골든셋은 /update)
 //      GOLDEN_DIR=/path/to/data/golden/extract pnpm review-app:extract
 import { createServer } from "node:http";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -7,11 +7,27 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadGoldenDir, validateGoldenCase } from "../../src/modules/extract/golden.ts";
 import type { GoldenCase } from "../../src/modules/extract/types.ts";
+import { formatErrors as updateFormatErrors } from "../../src/modules/update/score.ts";
+import { UPDATE_ACTIONS, type GoldenUpdateCase } from "../../src/modules/update/types.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // 다른 체크아웃(worktree 등)에서 띄울 때는 GOLDEN_DIR로 골든셋 폴더를 직접 가리킬 수 있다.
 const dir = path.resolve(process.env.GOLDEN_DIR ?? path.join(here, "../../data/golden/extract"));
 const page = path.join(here, "review-app.html");
+// Lean Update 화면 (System 1의 두 번째 탭). 스타일은 Extract 화면의 <style>을 그대로 넣어 모양을 맞춘다.
+const updateDir = path.resolve(process.env.UPDATE_GOLDEN_DIR ?? path.join(here, "../../data/golden/update"));
+const updateSplit = path.join(path.dirname(updateDir), "update-split.json");
+const updatePage = path.resolve(here, "../update/review-update.html");
+const updateLabeling = path.resolve(here, "../../src/modules/update/LABELING.md");
+function renderUpdatePage() {
+  const style = readFileSync(page, "utf8").match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? "";
+  return readFileSync(updatePage, "utf8").replace("/*EXTRACT_STYLE*/", () => style);
+}
+function loadUpdateCases(): GoldenUpdateCase[] {
+  if (!existsSync(updateDir)) return [];
+  return readdirSync(updateDir).filter((f) => f.endsWith(".json")).sort()
+    .map((f) => JSON.parse(readFileSync(path.join(updateDir, f), "utf8")) as GoldenUpdateCase);
+}
 const labeling = path.resolve(here, "../../src/modules/extract/LABELING.md");
 const brandDir = path.resolve(here, "../../assets/brand");
 const BRAND_TYPES: Record<string, string> = { ".png": "image/png", ".svg": "image/svg+xml" };
@@ -57,6 +73,38 @@ createServer(async (req, res) => {
       if (!type || !existsSync(file)) return send(res, 404, { error: "not found" });
       res.writeHead(200, { "content-type": type, "cache-control": "max-age=3600" });
       return res.end(readFileSync(file));
+    }
+    if (req.method === "GET" && url.pathname === "/update") {
+      return send(res, 200, renderUpdatePage(), "text/html");
+    }
+    if (req.method === "GET" && url.pathname === "/api/update/labeling") {
+      return send(res, 200, readFileSync(updateLabeling, "utf8"), "text/markdown");
+    }
+    if (req.method === "GET" && url.pathname === "/api/update/cases") {
+      if (!existsSync(updateDir)) return send(res, 500, { error: `골든셋 폴더가 없음: ${updateDir}` });
+      const split = existsSync(updateSplit) ? JSON.parse(readFileSync(updateSplit, "utf8")) : { dev: [], holdout: [] };
+      return send(res, 200, { cases: loadUpdateCases(), split });
+    }
+    const um = url.pathname.match(/^\/api\/update\/cases\/(up-\d{3})$/);
+    if (req.method === "PUT" && um) {
+      const file = path.join(updateDir, `${um[1]}.json`);
+      if (!existsSync(file)) return send(res, 404, { error: `${um[1]} 파일이 없어요` });
+      const current = JSON.parse(readFileSync(file, "utf8")) as GoldenUpdateCase;
+      const patch = (await readBody(req)) as Pick<GoldenUpdateCase, "expected" | "notes" | "labeledBy">;
+      // 라벨 필드만 바꾼다. input/source는 서버가 원본을 유지한다.
+      const expected = (patch.expected ?? []).map((e) => ({
+        incoming: String(e.incoming),
+        action: e.action,
+        targets: e.action === "add" || e.action === "skip" ? [] : (e.targets ?? []).map(String),
+        ...(e.action === "revise" && e.content?.trim() ? { content: e.content.trim() } : {}),
+        ...(e.alsoAccept?.length ? { alsoAccept: e.alsoAccept } : {})
+      }));
+      const next: GoldenUpdateCase = { ...current, expected, notes: patch.notes?.trim() || undefined, labeledBy: patch.labeledBy === "human" ? "human" : "draft" };
+      const errors = updateFormatErrors(next, { decisions: expected });
+      for (const e of expected) if (!(UPDATE_ACTIONS as readonly string[]).includes(e.action)) errors.push(`${e.incoming}: 잘못된 결정`);
+      if (errors.length > 0) return send(res, 422, { errors });
+      writeFileSync(file, JSON.stringify(next, null, 2) + "\n");
+      return send(res, 200, { ok: true, golden: next });
     }
     if (req.method === "GET" && url.pathname === "/api/labeling") {
       return send(res, 200, readFileSync(labeling, "utf8"), "text/markdown");

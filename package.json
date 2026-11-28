@@ -22,6 +22,7 @@
     "validate:update": "node --disable-warning=ExperimentalWarning scripts/update/validate.ts",
     "run:update": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/update/run.ts",
     "baseline:update": "node --disable-warning=ExperimentalWarning scripts/update/run.ts --system erica",
+    "review-app:update": "node --disable-warning=ExperimentalWarning scripts/extract/review-server.ts",
     "score:update": "node --disable-warning=ExperimentalWarning scripts/update/score.ts"
   },
   "devDependencies": {
