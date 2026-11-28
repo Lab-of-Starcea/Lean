@@ -9,6 +9,9 @@
 // - thinking을 끄는 설정을 줄 수 없다. max_tokens도 CLI가 정한다. 그래서 점수가 API 경로와 조금 다를 수 있다.
 // - 프로젝트 CLAUDE.md를 읽지 않게 빈 임시 폴더에서 실행하고, 도구와 MCP를 끈다.
 // - 사용 한도에 걸리면 기다렸다가 다시 시도한다 (CLAUDE_CLI_WAIT_SEC, 기본 300초부터 두 배씩, 최대 30분, CLAUDE_CLI_MAX_RETRIES회).
+// - ANTHROPIC_API_KEY는 claude 프로세스에 넘기지 않는다. 넘기면 Max 플랜 대신 API 요금이 나간다.
+// 준비: 터미널에서 Claude Code CLI를 설치하고 `claude`를 한 번 실행해 Max 계정으로 로그인한다.
+//       데스크톱 앱 안에 든 claude 바이너리는 따로 로그인돼 있지 않아서 쓸 수 없다(2026-11-29 확인).
 // 환경 변수: CLAUDE_BIN(기본 "claude"), CLAUDE_CLI_ARGS(추가 인자, 공백 구분)
 import Anthropic from "@anthropic-ai/sdk";
 import { spawn } from "node:child_process";
@@ -99,7 +102,11 @@ function runCli(o: CompleteOptions): Promise<CompleteResult> {
   ];
   const cwd = mkdtempSync(path.join(tmpdir(), "lean-llm-"));
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { cwd, stdio: ["pipe", "pipe", "pipe"] });
+    // .env의 API 키가 자식 프로세스로 넘어가면 claude가 Max 로그인 대신 API 키로 청구한다. 빼고 넘긴다.
+    const env = { ...process.env };
+    delete env.ANTHROPIC_API_KEY;
+    delete env.ANTHROPIC_AUTH_TOKEN;
+    const child = spawn(bin, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
     let out = "", err = "";
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (err += d));
