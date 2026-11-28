@@ -16,7 +16,7 @@ const dir = path.resolve(process.env.GOLDEN_DIR ?? path.join(here, "../../data/g
 const page = path.join(here, "review-app.html");
 // Lean Update 화면 (System 1의 두 번째 탭). 스타일은 Extract 화면의 <style>을 그대로 넣어 모양을 맞춘다.
 const updateDir = path.resolve(process.env.UPDATE_GOLDEN_DIR ?? path.join(here, "../../data/golden/update"));
-const updateSplit = path.join(path.dirname(updateDir), "update-split.json");
+const updateSplit = `${updateDir}-split.json`; // update → update-split.json
 const updatePage = path.resolve(here, "../update/review-update.html");
 const updateLabeling = path.resolve(here, "../../src/modules/update/LABELING.md");
 function renderUpdatePage() {

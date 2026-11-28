@@ -58,6 +58,8 @@ pnpm sample:update                # 골든셋 초안 생성 (기존 케이스 �
 pnpm draft:update                 # opus로 정답 초안 (.env 필요)
 pnpm validate:update              # 형식 검증 + 검토 진행률
 pnpm review-app:update            # 검토 앱 System 1, http://localhost:4173/update
+# 다른 골든셋 폴더: GOLDEN_DIR=data/golden/<폴더> (분할 파일은 <폴더>-split.json), 검토 앱은 UPDATE_GOLDEN_DIR + PORT
+# revise 중심 새 holdout: extract-all --window-size 20 → sample:update --window-size 20 --out data/golden/update-revise --prefix ur --dev 0 --overlap-only --exclude-messages-from 'data/golden/update#dev'
 pnpm baseline:update --cases dev  # Erica 지문 기준선 (LLM 없음)
 pnpm run:update --system lean-v1 --cases dev
 pnpm score:update <runId> --cases dev
@@ -86,7 +88,9 @@ pnpm score:update <runId> --cases dev
    - 골든셋 100개(dev 40 + holdout 60, 모두 human), 라벨링 결정 8개. 자동 개선 루프로 lean-v2~v7, **lean-v7 채택**
    - 최종(holdout 101개 새 기억, 2026-11-29, `prompts/README.md`): lean-v7 정확도 94.1%, 훼손 0 vs Erica 74.3%, 중복 방치 22. SPEC 첫 목표 달성
    - 반복 실행은 Max 플랜 `claude -p`(`LLM_BACKEND=claude-cli`, `CLAUDE_BIN`). lean-v7은 이 경로로 쟀다(thinking 켜짐)
-   - 남음: revise recall 61.5% 개선(v8, 새 holdout 필요), revise 문장 품질 판정기
+   - lean-v8(2026-11-29): reinforce 전 점검 목록으로 revise 놓침을 겨냥. dev 2회 모두 100%·훼손 0(dev 오답을 보고 만들어 낙관적)
+   - revise 중심 새 holdout `data/golden/update-revise/`(20메시지 구간, dev와 메시지 안 겹침, ur-NNN). 사람 검수 뒤 v7·v8을 한 번만 잰다. v8 개선 중에는 보지 않는다
+   - 남음: update-revise 검수와 v8 holdout 측정, revise 문장 품질 판정기
 2. **Lean Recall — 기억 검색** — `memory_recall_traces`가 유실돼 평가셋을 1a 결과로 새로 만들어야 한다
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성

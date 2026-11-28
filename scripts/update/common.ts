@@ -7,7 +7,8 @@ import type { GoldenUpdateCase } from "../../src/modules/update/types.ts";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const GOLDEN_DIR = path.resolve(process.env.GOLDEN_DIR ?? path.join(ROOT, "data/golden/update"));
-export const SPLIT_FILE = path.join(ROOT, "data/golden/update-split.json");
+// 분할 파일은 골든셋 폴더 옆에 "<폴더>-split.json"으로 둔다 (update → update-split.json).
+export const SPLIT_FILE = path.resolve(process.env.SPLIT_FILE ?? `${GOLDEN_DIR}-split.json`);
 export const RUNS_DIR = path.join(ROOT, "data/runs/update");
 export const EXTRACT_ALL_DIR = path.join(RUNS_DIR, "extract-all");
 
