@@ -1,0 +1,21 @@
+{
+  "id": "fx-001",
+  "source": { "snapshot": "fixture", "chatId": "fx-chat-1", "fromMessageId": "f1", "toMessageId": "f6" },
+  "input": {
+    "bot": { "name": "서리" },
+    "messages": [
+      { "id": "f1", "role": "user", "author": "하늘 [LV.5]", "userKey": "test:haneul", "content": "나 고양이 두 마리 키워. 이름은 콩이랑 팥이", "createdAt": "2026-09-01T12:00:00.000Z" },
+      { "id": "f2", "role": "assistant", "author": "서리", "content": "콩이랑 팥이! 이름 귀엽다", "createdAt": "2026-09-01T12:00:10.000Z" },
+      { "id": "f3", "role": "user", "author": "하늘 [LV.5]", "userKey": "test:haneul", "content": "그리고 나 민트초코 진짜 싫어함", "createdAt": "2026-09-01T12:01:00.000Z" },
+      { "id": "f4", "role": "user", "author": "바다", "userKey": "test:bada", "content": "서리야 떡볶이 만들어줘", "createdAt": "2026-09-01T12:02:00.000Z" },
+      { "id": "f5", "role": "assistant", "author": "서리", "content": "좋아, 다음에 만들어 줄게", "createdAt": "2026-09-01T12:02:10.000Z" },
+      { "id": "f6", "role": "user", "author": "바다", "userKey": "test:bada", "content": "지금 배고프다", "createdAt": "2026-09-01T12:03:00.000Z" }
+    ]
+  },
+  "expected": [
+    { "subjectUserKey": "test:haneul", "content": "하늘은 고양이 두 마리(콩이, 팥이)를 키운다.", "importanceRange": [3, 4] },
+    { "subjectUserKey": "test:haneul", "content": "하늘은 민트초코를 싫어한다.", "importanceRange": [3, 3] }
+  ],
+  "mustNot": ["내가 바다에게 떡볶이를 만들어 주기로 한 것", "바다가 지금 배고픈 것"],
+  "labeledBy": "human"
+}
