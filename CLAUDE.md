@@ -79,12 +79,14 @@ pnpm score:update <runId> --cases dev
    - 골든셋 97개로 확장(dev 36 + holdout 61, 모두 human). 자동 개선 루프(`prompts/AUTO-LOOP.md`)로 lean-v2~v6, **lean-v4 채택**
    - 최종(holdout 61, 2026-11-28): lean-v4 recall 56.7% · precision 74.1% · F1 64.2% · 함정 12 vs Erica 55.2% · 61.9% · 58.4% · 34. SPEC 첫 목표 달성(recall 차이는 1개라 사실상 동률)
    - 남음: recall 회복(다음 측정엔 새 holdout 필요), 판정기 정확도 검증, 1b·1c
-1b. **Lean Update — 기억 갱신** (`src/modules/update/`) ← 진행 중 (2026-11-28 시작)
-   - 새 기억마다 add / reinforce / revise / forget / skip. 결정 3개 확정(LABELING.md)
+1b. **Lean Update — 기억 갱신** (`src/modules/update/`) ← 첫 목표 달성 (2026-11-28 시작, 11-29 holdout)
+   - 새 기억마다 add / reinforce / revise / forget / skip. 결정 8개 확정(LABELING.md)
    - Erica는 갱신 판단이 없었다(글자 같을 때만 강화, 나머지 추가). 기준선 `erica-baseline.ts`
    - 기존 기억 목록은 앞선 구간들의 lean-v4 추출을 쌓아 만든다(app.db 유실)
-   - 첫 측정(dev 40, 초안 정답 기준 참고치): lean-v1 정확도 89.6% vs Erica 84.4%, lean-v1 기억 훼손 3, Erica 중복 방치 10
-   - 남음: 골든셋 100개 채우기와 사람 검토, 자동 개선 루프, holdout 비교
+   - 골든셋 100개(dev 40 + holdout 60, 모두 human), 라벨링 결정 8개. 자동 개선 루프로 lean-v2~v7, **lean-v7 채택**
+   - 최종(holdout 101개 새 기억, 2026-11-29, `prompts/README.md`): lean-v7 정확도 94.1%, 훼손 0 vs Erica 74.3%, 중복 방치 22. SPEC 첫 목표 달성
+   - 반복 실행은 Max 플랜 `claude -p`(`LLM_BACKEND=claude-cli`, `CLAUDE_BIN`). lean-v7은 이 경로로 쟀다(thinking 켜짐)
+   - 남음: revise recall 61.5% 개선(v8, 새 holdout 필요), revise 문장 품질 판정기
 2. **Lean Recall — 기억 검색** — `memory_recall_traces`가 유실돼 평가셋을 1a 결과로 새로 만들어야 한다
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성
