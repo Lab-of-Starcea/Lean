@@ -1,8 +1,8 @@
 // 골든셋 후보 시점(pool)을 뽑는다. SPEC.md "케이스 만드는 법" 2.
 //
-//   pnpm pool:recall [--count 200] [--seed 20261130] [--per-chat 5] [--min-visible 8] [--context 12] [--store-run lean-v4__claude-sonnet-5-5__lean-v7]
+//   pnpm pool:recall [--count 200] [--seed 20261130] [--per-window 3] [--per-chat 10] [--min-visible 3] [--context 12] [--store-run lean-v4__claude-sonnet-5-5__lean-v7]
 //
-// 구간마다 사용자 메시지 하나를 무작위로 고르고, 그 직전의 저장소에서 지금 말한 사람에게 보이는 기억이 min-visible개 이상이면 후보로 둔다.
+// 구간마다 사용자 메시지를 per-window개까지 무작위로 고르고, 그 직전의 저장소에서 지금 말한 사람에게 보이는 기억이 min-visible개 이상이면 후보로 둔다.
 // 출력: data/golden/recall-pool/pool-NNN.json (labeledBy "draft", expected 비어 있음). 이미 있는 폴더면 멈춘다.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -17,8 +17,9 @@ const { values: args } = parseArgs({
   options: {
     count: { type: "string", default: "200" },
     seed: { type: "string", default: "20261130" },
-    "per-chat": { type: "string", default: "5" },
-    "min-visible": { type: "string", default: "8" },
+    "per-window": { type: "string", default: "3" },
+    "per-chat": { type: "string", default: "10" },
+    "min-visible": { type: "string", default: "3" },
     context: { type: "string", default: "12" },
     "store-run": { type: "string", default: "lean-v4__claude-sonnet-5-5__lean-v7" }
   }
@@ -35,33 +36,33 @@ type Candidate = GoldenRecallCase;
 const candidates: Candidate[] = [];
 for (const w of windows) {
   const positions = w.messages.map((m, i) => ({ m, i })).filter(({ m, i }) => m.role === "user" && m.userKey && i >= 3 && m.content.trim().length > 0);
-  if (!positions.length) continue;
-  const { m: q, i } = positions[Math.floor(rand() * positions.length)]!;
-  const snap = snapshotAt(store, q.createdAt);
-  const visible = snap.filter((m) => isVisible(m, w.chatId, q.userKey!));
-  if (visible.length < Number(args["min-visible"])) continue;
-  const messages = w.messages.slice(Math.max(0, i + 1 - Number(args.context)), i + 1);
-  const present = new Set(w.messages.map((m) => m.userKey).filter(Boolean));
-  const hiddenRaw = snap.filter((m) => !isVisible(m, w.chatId, q.userKey!) && m.subject.kind === "user" && present.has(m.subject.userKey));
-  const memories = toRecallMemories(visible, "r");
-  const hidden = toRecallMemories(hiddenRaw, "x").slice(-40);
-  const keys = new Set([q.userKey!, ...messages.flatMap((m) => (m.userKey ? [m.userKey] : [])), ...[...memories, ...hidden].flatMap((m) => (m.subject.kind === "user" ? [m.subject.userKey] : []))]);
-  candidates.push({
-    id: "",
-    source: { snapshot: `${SSTT_SNAPSHOT}/SSTT`, chatId: w.chatId, windowIndex: w.index, messageId: q.id, storeRun },
-    input: {
-      bot: { name: SSTT_BOT_NAME },
-      now: q.createdAt,
-      chatId: w.chatId,
-      speaker: { userKey: q.userKey!, name: q.author },
-      people: people.filter((p) => keys.has(p.userKey)).sort((a, b) => a.userKey.localeCompare(b.userKey)),
-      messages,
-      memories: memories.map(({ gid: _gid, ...m }) => m)
-    },
-    hidden: hidden.map(({ gid: _gid, ...m }) => m),
-    expected: { required: [], allowed: [] },
-    labeledBy: "draft"
-  });
+  for (const { m: q, i } of shuffle(positions, rand).slice(0, Number(args["per-window"]))) {
+    const snap = snapshotAt(store, q.createdAt);
+    const visible = snap.filter((m) => isVisible(m, w.chatId, q.userKey!));
+    if (visible.length < Number(args["min-visible"])) continue;
+    const messages = w.messages.slice(Math.max(0, i + 1 - Number(args.context)), i + 1);
+    const present = new Set(w.messages.map((m) => m.userKey).filter(Boolean));
+    const hiddenRaw = snap.filter((m) => !isVisible(m, w.chatId, q.userKey!) && m.subject.kind === "user" && present.has(m.subject.userKey));
+    const memories = toRecallMemories(visible, "r");
+    const hidden = toRecallMemories(hiddenRaw, "x").slice(-40);
+    const keys = new Set([q.userKey!, ...messages.flatMap((m) => (m.userKey ? [m.userKey] : [])), ...[...memories, ...hidden].flatMap((m) => (m.subject.kind === "user" ? [m.subject.userKey] : []))]);
+    candidates.push({
+      id: "",
+      source: { snapshot: `${SSTT_SNAPSHOT}/SSTT`, chatId: w.chatId, windowIndex: w.index, messageId: q.id, storeRun },
+      input: {
+        bot: { name: SSTT_BOT_NAME },
+        now: q.createdAt,
+        chatId: w.chatId,
+        speaker: { userKey: q.userKey!, name: q.author },
+        people: people.filter((p) => keys.has(p.userKey)).sort((a, b) => a.userKey.localeCompare(b.userKey)),
+        messages,
+        memories: memories.map(({ gid: _gid, ...m }) => m)
+      },
+      hidden: hidden.map(({ gid: _gid, ...m }) => m),
+      expected: { required: [], allowed: [] },
+      labeledBy: "draft"
+    });
+  }
 }
 
 const used = new Map<string, number>();
