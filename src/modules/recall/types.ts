@@ -45,7 +45,14 @@ export type GoldenRecallCase = {
   hidden: RecallMemory[];
   expected: RecallExpected;
   /** 두 라벨러의 원래 답과 판정 (결정 사항: LABELING.md "라벨 만드는 법") */
-  labels?: { a?: LabelSource; b?: LabelSource; agreed?: boolean; adjudication?: LabelSource };
+  labels?: {
+    a?: LabelSource;
+    b?: LabelSource;
+    agreed?: boolean;
+    adjudication?: LabelSource;
+    /** 사람 검토. before는 검토 전 모델 라벨, changed는 사람이 바꿨는지 */
+    review?: { before: RecallExpected; changed: boolean; reviewedAt: string };
+  };
   notes?: string;
   /** draft: 라벨러 하나만. consensus: 두 라벨러 합의 또는 판정. human: 사람이 확인 */
   labeledBy: "draft" | "consensus" | "human";

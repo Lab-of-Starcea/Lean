@@ -31,7 +31,10 @@
     "validate:recall": "node --disable-warning=ExperimentalWarning scripts/recall/validate.ts",
     "run:recall": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/recall/run.ts",
     "baseline:recall": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/recall/run.ts --system erica",
-    "score:recall": "node --disable-warning=ExperimentalWarning scripts/recall/score.ts"
+    "score:recall": "node --disable-warning=ExperimentalWarning scripts/recall/score.ts",
+    "review-queue:recall": "node --disable-warning=ExperimentalWarning scripts/recall/review-queue.ts",
+    "review-app:recall": "node --disable-warning=ExperimentalWarning scripts/extract/review-server.ts",
+    "stress:recall": "node --disable-warning=ExperimentalWarning scripts/recall/build-stress.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

@@ -2,7 +2,7 @@
 //
 //   pnpm label:recall --stage a [--pool]          라벨러 A (후보 pool이나 골든셋)
 //   pnpm label:recall --stage b                   라벨러 B (골든셋)
-//   pnpm label:recall --stage judge               A·B 비교, 합의면 합치고 갈리면 판정 모델 → labeledBy "consensus"
+//   pnpm label:recall --stage judge               A와 B 비교, 합의면 합치고 갈리면 판정 모델 → labeledBy "consensus"
 //   공통: [--model claude-opus-5-5] [--cases dev|holdout|rc-001,...] [--concurrency auto] [--force]
 //
 // 이미 단 단계는 건너뛴다(--force면 다시). labeledBy "human" 케이스는 건드리지 않는다.

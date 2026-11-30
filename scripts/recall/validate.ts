@@ -1,5 +1,6 @@
 // Lean Recall 골든셋 형식 검증과 라벨 진행률.  pnpm validate:recall
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { expectedErrors } from "../../src/modules/recall/score.ts";
 import { SPLIT_FILE, loadCases, loadSplit } from "./common.ts";
 
@@ -19,6 +20,14 @@ console.log(`케이스 ${cases.length}개, 형식 오류 ${bad}개`);
 console.log(`라벨: A ${count((g) => !!g.labels?.a)}, B ${count((g) => !!g.labels?.b)}, 합의 ${count((g) => g.labels?.agreed === true)}, 판정 ${count((g) => !!g.labels?.adjudication)}`);
 console.log(`labeledBy: draft ${count((g) => g.labeledBy === "draft")}, consensus ${count((g) => g.labeledBy === "consensus")}, human ${count((g) => g.labeledBy === "human")}`);
 console.log(`필수 있는 시점 ${count((g) => g.expected.required.length > 0)}, 빈 시점 ${count((g) => g.expected.required.length === 0)}, 필수 묶음 ${cases.reduce((s, g) => s + g.expected.required.length, 0)}`);
+const reviewed = cases.filter((g) => g.labels?.review);
+if (reviewed.length) {
+  const queueFile = path.join(path.dirname(SPLIT_FILE), "recall-review.json");
+  const queue = existsSync(queueFile) ? (JSON.parse(readFileSync(queueFile, "utf8")) as { items: Array<{ id: string; reasons: string[] }> }).items : [];
+  const randomIds = new Set(queue.filter((x) => x.reasons.includes("random")).map((x) => x.id));
+  const random = reviewed.filter((g) => randomIds.has(g.id));
+  console.log(`사람 검토 ${reviewed.length}개 중 고친 것 ${reviewed.filter((g) => g.labels!.review!.changed).length}개. 무작위 표본 합의 라벨 정확도 ${random.filter((g) => !g.labels!.review!.changed).length}/${random.length}`);
+}
 if (existsSync(SPLIT_FILE)) {
   const split = loadSplit();
   console.log(`분할: dev ${split.dev.length}, holdout ${split.holdout.length}`);

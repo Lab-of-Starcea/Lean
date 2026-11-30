@@ -13,7 +13,9 @@ import { buildLeanRecallPrompt, parseLeanRecallOutput } from "../../src/modules/
 import type { RecallOutput } from "../../src/modules/recall/types.ts";
 import { EMBED_DIMENSIONS, EMBED_MODEL, EmbeddingCache } from "../core/embed.ts";
 import { backendMeta, isFatalLlmError, concurrencyOf } from "../core/llm.ts";
-import { EMBED_CACHE, ROOT, RUNS_DIR, callClaude, loadCases, pool, selectCases } from "./common.ts";
+import { EMBED_CACHE, RECALL_SET, ROOT, RUNS_DIR, callClaude, loadCases, pool, selectCases } from "./common.ts";
+import { cosine } from "../../src/modules/recall/erica-baseline.ts";
+import type { RecallInput } from "../../src/modules/recall/types.ts";
 
 const { values: args } = parseArgs({
   options: {
@@ -21,6 +23,7 @@ const { values: args } = parseArgs({
     model: { type: "string", default: "claude-sonnet-5-5" },
     cases: { type: "string" },
     "run-id": { type: "string" },
+    prefilter: { type: "string" },
     concurrency: { type: "string", default: "auto" }
   }
 });
@@ -34,13 +37,16 @@ if (!isErica) {
   promptVersion = `${system}@${createHash("sha256").update(template).digest("hex").slice(0, 8)}`;
 }
 const cases = selectCases(loadCases(), args.cases);
-const tag = args.cases && ["dev", "holdout"].includes(args.cases) ? args.cases : new Date().toISOString().slice(0, 10);
-const runId = args["run-id"] ?? `${isErica ? "erica-embedding" : `${system}__${model}`}__${tag}`;
+const prefilter = !isErica && args.prefilter ? Number(args.prefilter) : 0;
+const tag = `${RECALL_SET === "stress" ? "stress-" : ""}${args.cases && ["dev", "holdout"].includes(args.cases) ? args.cases : new Date().toISOString().slice(0, 10)}`;
+const runId = args["run-id"] ?? `${isErica ? "erica-embedding" : `${system}${prefilter ? `+emb${prefilter}` : ""}__${model}`}__${tag}`;
+/** 미리 거르기용 검색어: 최근 메시지 3개 */
+const contextQuery = (input: RecallInput) => input.messages.slice(-3).map((m) => m.content).join("\n");
 const runDir = path.join(RUNS_DIR, runId);
 mkdirSync(path.join(runDir, "outputs"), { recursive: true });
 writeFileSync(
   path.join(runDir, "meta.json"),
-  JSON.stringify({ runId, system: isErica ? "erica-embedding" : system, model, promptVersion, createdAt: new Date().toISOString(), params: isErica ? { dimensions: EMBED_DIMENSIONS, via: "openrouter" } : backendMeta(model) }, null, 2)
+  JSON.stringify({ runId, system: isErica ? "erica-embedding" : `${system}${prefilter ? `+emb${prefilter}` : ""}`, set: RECALL_SET, model, promptVersion, createdAt: new Date().toISOString(), params: isErica ? { dimensions: EMBED_DIMENSIONS, via: "openrouter" } : backendMeta(model) }, null, 2)
 );
 
 type CaseOutput = { caseId: string; raw: string; output: RecallOutput | null; error?: string; latencyMs?: number; usage?: { input: number; output: number }; trace?: unknown };
@@ -48,9 +54,9 @@ const todo = cases.filter((c) => !existsSync(path.join(runDir, "outputs", `${c.i
 console.log(`${runId}: ${cases.length}개 중 ${todo.length}개 실행`);
 
 let cache: EmbeddingCache | null = null;
-if (isErica && todo.length) {
+if ((isErica || prefilter) && todo.length) {
   cache = new EmbeddingCache(EMBED_CACHE);
-  const n = await cache.ensure(todo.flatMap((g) => [ericaQuery(g.input), ...g.input.memories.map((m) => m.content)]));
+  const n = await cache.ensure(todo.flatMap((g) => [isErica ? ericaQuery(g.input) : contextQuery(g.input), ...g.input.memories.map((m) => m.content)]));
   cache.save();
   console.log(`임베딩 새로 ${n}개`);
 }
@@ -64,7 +70,19 @@ await pool(todo, isErica ? 1 : concurrencyOf(args.concurrency), async (g) => {
     const { output, trace } = ericaRecall(g.input, embed);
     out = { caseId: g.id, raw: "", output, trace: trace.slice(0, 15) };
   } else {
-    const { system: sys, user } = buildLeanRecallPrompt(g.input, template);
+    let input = g.input;
+    if (prefilter && input.memories.length > prefilter) {
+      const q = cache!.get(contextQuery(input).slice(0, 8000))!;
+      const keep = new Set(
+        input.memories
+          .map((m) => ({ id: m.id, s: cosine(q, cache!.get(m.content.slice(0, 8000))!) }))
+          .sort((a, b) => b.s - a.s)
+          .slice(0, prefilter)
+          .map((x) => x.id)
+      );
+      input = { ...input, memories: input.memories.filter((m) => keep.has(m.id)) };
+    }
+    const { system: sys, user } = buildLeanRecallPrompt(input, template);
     const started = Date.now();
     try {
       const r = await callClaude({ model, system: sys, user, maxTokens: 2000 });

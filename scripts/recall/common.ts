@@ -8,9 +8,13 @@ import type { WindowRecord } from "../../src/modules/recall/store.ts";
 export { callClaude, pool } from "../update/common.ts";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-export const GOLDEN_DIR = path.resolve(process.env.GOLDEN_DIR ?? path.join(ROOT, "data/golden/recall"));
+/** RECALL_SET=stress면 큰 저장소 시험(data/golden/recall-stress, 같은 id와 분할)을 쓴다. SPEC.md "큰 저장소 시험" */
+export const RECALL_SET = (process.env.RECALL_SET ?? "main") === "stress" ? "stress" : "main";
+export const GOLDEN_DIR = path.resolve(process.env.GOLDEN_DIR ?? path.join(ROOT, RECALL_SET === "stress" ? "data/golden/recall-stress" : "data/golden/recall"));
+export const MAIN_GOLDEN_DIR = path.join(ROOT, "data/golden/recall");
 export const POOL_DIR = path.join(ROOT, "data/golden/recall-pool");
 export const SPLIT_FILE = path.join(ROOT, "data/golden/recall-split.json");
+export const REVIEW_FILE = path.join(ROOT, RECALL_SET === "stress" ? "data/golden/recall-stress-review.json" : "data/golden/recall-review.json");
 export const RUNS_DIR = path.join(ROOT, "data/runs/recall");
 export const STORE_DIR = path.join(RUNS_DIR, "store");
 export const EMBED_CACHE = path.join(RUNS_DIR, "embeddings.json");

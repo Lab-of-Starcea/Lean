@@ -41,6 +41,6 @@ export function parseLeanRecallOutput(text: string): RecallParseResult {
   if (!parsed || typeof parsed !== "object") return { output: null, error: "json_parse_failed" };
   const raw = Array.isArray(parsed.ids) ? parsed.ids : Array.isArray(parsed.memories) ? parsed.memories : null;
   if (!raw) return { output: null, error: "ids_not_array" };
-  // 개수·id 검증은 채점기(형식 오류)가 한다.
+  // 개수와 id 검증은 채점기(형식 오류)가 한다.
   return { output: { ids: raw.map((x) => String(typeof x === "object" && x && "id" in x ? (x as { id: unknown }).id : x).trim()).filter(Boolean) } };
 }

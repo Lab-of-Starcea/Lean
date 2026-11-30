@@ -74,6 +74,10 @@ pnpm validate:recall
 pnpm baseline:recall --cases dev  # Erica 임베딩 기준선 (OPENROUTER_API_KEY)
 pnpm run:recall --system lean-v1 --cases dev
 pnpm score:recall <runId> --cases dev
+pnpm review-queue:recall          # holdout 검토 대상 고정 (갈림, 경계, 무작위 10)
+pnpm review-app:recall            # 검토 앱 System 1, http://localhost:4173/recall
+pnpm stress:recall                # 큰 저장소 시험 (보이는 기억 60~150개). 이후 RECALL_SET=stress 를 붙여 label/run/score
+pnpm run:recall --system lean-v1 --prefilter 30 --cases dev   # 임베딩으로 30개 먼저 거르기
 ```
 
 ## 모듈 로드맵과 현황
@@ -106,7 +110,8 @@ pnpm score:recall <runId> --cases dev
    - Erica: 지금 메시지 한 줄만 임베딩(text-embedding-3-small)해 유사도 0.85 + 중요도·반복·최신성, 문턱 0.25, 5개. 기준선 `erica-baseline.ts`
    - 저장소는 모든 서리 구간을 시간 순으로 lean-v4 추출 + lean-v7 갱신해서 만든다(`store.ts`). `memory_recall_traces`는 유실
    - 라벨: 두 모델 라벨러 + 판정(`labeledBy: "consensus"`), 사람은 holdout 일부만
-   - 남음: 저장소 재생, 골든셋, 기준선, lean-v1, 자동 개선 루프
+   - 2026-11-30 첫 측정: 저장소 257개, 골든셋 83개(dev 41, holdout 42, consensus). 보이는 기억이 보통 4개라 시험이 쉬움. dev: Erica F1 78.8%, lean-v1 100%
+   - 남음: holdout 확정(사람 검토 포함), 큰 저장소 시험(`stress:recall`), 자동 개선 루프
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성
 
