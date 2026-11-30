@@ -1,6 +1,8 @@
 // 모델 검토자가 Lean Recall 골든셋의 합의 라벨(초안)을 검토하고, 사람 검토 결과와 비교한다 (scripts/core/model-review.ts).
 //
-//   pnpm model-review:recall [--cases holdout|holdout2|rc-001,...] [--reviewed]   (LLM_BACKEND=claude-cli)
+//   pnpm model-review:recall [--cases holdout|holdout2|rc-001,...] [--reviewed] [--apply]   (LLM_BACKEND=claude-cli, RECALL_SET=stress면 큰 저장소 시험)
+//   --apply: 검토 결과를 골든셋에 반영한다. expected를 검토자 최종으로, labels.modelReview에 이전 라벨을 남기고 labeledBy "model-review".
+//            사람이 이미 본 케이스(labeledBy "human")는 건드리지 않는다. 사람은 필수를 바꾼 케이스만 본다 (review-queue:recall --model-review).
 //   --reviewed: 사람이 이미 검토한 케이스(labels.review)만. 초안은 사람이 보기 전 라벨(labels.review.before), 없으면 지금 expected.
 //
 // 검토자는 사람 최종 라벨을 보지 않는다. 결과는 data/runs/model-review/recall/<모델>/<id>.json, 이미 있으면 건너뛴다.
@@ -12,10 +14,10 @@ import { formatRecallInput } from "../../src/modules/recall/lean.ts";
 import type { RecallExpected } from "../../src/modules/recall/types.ts";
 import { concurrencyOf } from "../core/llm.ts";
 import { REVIEW_MODEL, markdownSections, reviewDir, reviewerSystem } from "../core/model-review.ts";
-import { ROOT, callClaude, loadCases, pool, selectCases } from "./common.ts";
+import { GOLDEN_DIR, RECALL_SET, ROOT, callClaude, loadCases, pool, selectCases } from "./common.ts";
 
-const { values: args } = parseArgs({ options: { cases: { type: "string" }, reviewed: { type: "boolean", default: false }, concurrency: { type: "string", default: "auto" } } });
-const dir = reviewDir("recall");
+const { values: args } = parseArgs({ options: { cases: { type: "string" }, reviewed: { type: "boolean", default: false }, apply: { type: "boolean", default: false }, concurrency: { type: "string", default: "auto" } } });
+const dir = reviewDir(RECALL_SET === "stress" ? "recall-stress" : "recall");
 mkdirSync(dir, { recursive: true });
 const show = (e: RecallExpected) => `필수 묶음: ${e.required.map((g) => `[${g.join(", ")}]`).join(" ") || "없음"}\n허용: ${e.allowed.join(", ") || "없음"}`;
 
@@ -72,3 +74,26 @@ for (const g of cases) {
 console.log(`실패 ${failed}, 결과 ${done}개`);
 console.log(`초안을 바꾼 케이스 ${changed}/${done}, 최종이 사람 최종과 같은 케이스 ${sameAsFinal}/${done}`);
 console.log(`바꾼 기억 유형: ${[...kinds].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ") || "없음"}`);
+
+if (args.apply) {
+  const reqKey = (e: RecallExpected) => JSON.stringify(e.required.map((x) => [...x].sort()).sort());
+  let applied = 0, reqChanged = 0, skippedHuman = 0;
+  for (const g of cases) {
+    const file = path.join(dir, `${g.id}.json`);
+    if (!existsSync(file)) continue;
+    if (g.labeledBy === "human") { skippedHuman++; continue; }
+    const r = JSON.parse(readFileSync(file, "utf8")) as { expected: RecallExpected; notes?: string };
+    const before = g.labels?.modelReview?.before ?? g.expected;
+    const requiredChanged = reqKey(before) !== reqKey(r.expected);
+    if (requiredChanged) reqChanged++;
+    const next = {
+      ...g,
+      expected: r.expected,
+      labeledBy: "model-review" as const,
+      labels: { ...g.labels, modelReview: { model: REVIEW_MODEL, before, changed: key(before) !== key(r.expected), requiredChanged, notes: r.notes ?? "", reviewedAt: new Date().toISOString() } }
+    };
+    writeFileSync(path.join(GOLDEN_DIR, `${g.id}.json`), JSON.stringify(next, null, 2) + "\n");
+    applied++;
+  }
+  console.log(`반영 ${applied}개 (필수를 바꾼 것 ${reqChanged}개), 사람이 본 케이스 건너뜀 ${skippedHuman}개 → ${GOLDEN_DIR}`);
+}

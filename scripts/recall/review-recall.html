@@ -84,7 +84,7 @@
 "use strict";
 const CATEGORY = { identity: "신상", preference: "선호", relationship: "관계", plan: "계획", event: "사건", boundary: "경계" };
 const KINDS = [{ key: "req", label: "필수" }, { key: "ok", label: "허용" }, { key: "no", label: "무관" }];
-const REASON = { disagreed: "갈림", boundary: "경계", random: "무작위" };
+const REASON = { disagreed: "갈림", boundary: "경계", random: "무작위", "model-required": "Mythos가 필수 바꿈" };
 const S = { cases: [], split: { dev: [], holdout: [] }, queue: new Map(), cur: -1, draft: null, dirty: false, filter: "queue", sel: 0, labeling: null };
 
 function h(tag, attrs, ...kids) {
@@ -201,7 +201,10 @@ function renderInspector() {
   const kids = [];
   kids.push(h("p", { class: "hint" }, h("strong", {}, "모델 두 개가 따로 단 정답이에요. "), "맞으면 확인 완료(⌘↩)만 누르면 돼요. 틀린 것만 고쳐 주세요."));
   const L = g.labels || {};
-  const why = [["A", L.a?.notes], ["B", L.b?.notes], ["판정", L.adjudication?.notes]].filter(([, t]) => t);
+  const mr = L.modelReview;
+  const showReq = (e) => e.required.map((x) => x.join("/")).join(", ") || "없음";
+  const why = [["A", L.a?.notes], ["B", L.b?.notes], ["판정", L.adjudication?.notes],
+    ...(mr ? [["Mythos", `${mr.notes || ""} (검토 전 필수: ${showReq(mr.before)} → 지금 필수: ${showReq(g.expected)})`]] : [])].filter(([, t]) => t);
   if (why.length) {
     kids.push(h("div", { class: "group-title" }, "모델이 적은 이유"));
     kids.push(h("div", { class: "group" }, why.map(([k, t]) => h("div", { class: "why" }, h("b", {}, `${k} `), t))));

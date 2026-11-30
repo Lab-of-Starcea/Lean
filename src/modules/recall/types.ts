@@ -52,8 +52,10 @@ export type GoldenRecallCase = {
     adjudication?: LabelSource;
     /** 사람 검토. before는 검토 전 모델 라벨, changed는 사람이 바꿨는지 */
     review?: { before: RecallExpected; changed: boolean; reviewedAt: string };
+    /** 모델 검토 (2026-11-30 사용자 결정, CLAUDE.md). before는 검토 전 라벨, requiredChanged는 필수 묶음을 바꿨는지 (사람 검토 대상) */
+    modelReview?: { model: string; before: RecallExpected; changed: boolean; requiredChanged: boolean; notes: string; reviewedAt: string };
   };
   notes?: string;
-  /** draft: 라벨러 하나만. consensus: 두 라벨러 합의 또는 판정. human: 사람이 확인 */
-  labeledBy: "draft" | "consensus" | "human";
+  /** draft: 라벨러 하나만. consensus: 두 라벨러 합의 또는 판정. model-review: 모델 검토자가 확인. human: 사람이 확인 */
+  labeledBy: "draft" | "consensus" | "model-review" | "human";
 };

@@ -35,7 +35,7 @@ const recallDir = path.resolve(process.env.RECALL_GOLDEN_DIR ?? path.join(here, 
 const recallSplit = path.join(path.dirname(recallDir), "recall-split.json");
 // RECALL_REVIEW_SPLIT=holdout2면 recall-review-holdout2.json을 보여 준다 (scripts/recall/review-queue.ts --split)
 const recallReviewSplit = process.env.RECALL_REVIEW_SPLIT ?? "holdout";
-const recallQueue = path.join(path.dirname(recallDir), recallReviewSplit === "holdout" ? "recall-review.json" : `recall-review-${recallReviewSplit}.json`);
+const recallQueue = path.resolve(process.env.RECALL_REVIEW_FILE ?? path.join(path.dirname(recallDir), recallReviewSplit === "holdout" ? "recall-review.json" : `recall-review-${recallReviewSplit}.json`));
 const recallPage = path.resolve(here, "../recall/review-recall.html");
 const recallLabeling = path.resolve(here, "../../src/modules/recall/LABELING.md");
 function loadRecallCases(): GoldenRecallCase[] {

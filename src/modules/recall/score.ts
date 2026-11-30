@@ -133,7 +133,7 @@ export function renderReport(meta: { runId: string; system: string; model: strin
     `- 시스템: ${meta.system}, 모델: ${meta.model}, 프롬프트: ${meta.promptVersion}`,
     meta.system.startsWith("erica") ? "- Erica 기준선: 임베딩 대상이 제목 없이 내용만이고, Mercury Decide 재정렬은 재현하지 않는다 (SPEC.md)" : "",
     "",
-    table("확정 점수 (consensus, human 케이스)", confirmed),
+    table("확정 점수 (consensus, model-review, human 케이스)", confirmed),
     table("참고 (draft 포함 전체)", all),
     "## 케이스별",
     "",
