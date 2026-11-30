@@ -138,19 +138,83 @@ function runCli(o: CompleteOptions): Promise<CompleteResult> {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * 동시 실행 수를 스스로 맞추는 제한기 (2026-11-30 사용자 결정: 사용량은 상관없고 속도 제한 바로 아래의 최고 속도로).
+ * 성공할 때마다 조금씩 늘리고(덧셈), 속도 제한이나 과부하가 나면 절반으로 줄인 뒤 잠깐 쉬었다가 다시 시도한다(곱셈).
+ * 스크립트의 --concurrency는 동시에 기다릴 수 있는 작업 수의 상한일 뿐이고, 실제로 도는 수는 여기서 정한다.
+ * 환경 변수: LLM_START_CONCURRENCY(기본 8), LLM_MAX_CONCURRENCY(기본 32)
+ */
+class AdaptiveLimiter {
+  limit: number;
+  max: number;
+  running = 0;
+  private waiters: Array<() => void> = [];
+  constructor(start: number, max: number) {
+    this.limit = start;
+    this.max = max;
+  }
+  async acquire() {
+    while (this.running >= Math.floor(this.limit)) await new Promise<void>((r) => this.waiters.push(r));
+    this.running++;
+  }
+  release() {
+    this.running--;
+    this.wake();
+  }
+  /** 기다리는 쪽을 모두 깨운다. 각자 acquire에서 한도를 다시 확인하므로 넘치지 않는다 */
+  private wake() {
+    const ws = this.waiters.splice(0);
+    for (const w of ws) w();
+  }
+  success() {
+    const before = Math.floor(this.limit);
+    this.limit = Math.min(this.max, this.limit + 1 / Math.max(1, Math.floor(this.limit)));
+    if (Math.floor(this.limit) > before) this.wake();
+  }
+  throttled() {
+    this.limit = Math.max(1, Math.floor(this.limit / 2));
+  }
+}
+
+let limiter: AdaptiveLimiter | null = null;
+export function llmLimiter() {
+  limiter ??= new AdaptiveLimiter(Number(process.env.LLM_START_CONCURRENCY ?? 8), Number(process.env.LLM_MAX_CONCURRENCY ?? 32));
+  return limiter;
+}
+
+/** 사용 한도(오래 기다려야 풀림)인가, 순간 속도 제한·과부하(잠깐이면 풀림)인가 */
+const USAGE_LIMIT = /usage limit|limit reached|out of (?:extra )?usage/i;
+
 async function viaCli(o: CompleteOptions): Promise<CompleteResult> {
-  let wait = Number(process.env.CLAUDE_CLI_WAIT_SEC ?? 300) * 1000;
+  const lim = llmLimiter();
+  let usageWait = Number(process.env.CLAUDE_CLI_WAIT_SEC ?? 300) * 1000;
+  let rateWait = 15_000;
   const maxRetries = Number(process.env.CLAUDE_CLI_MAX_RETRIES ?? 12);
   for (let attempt = 0; ; attempt++) {
+    await lim.acquire();
     try {
-      return await runCli(o);
+      const r = await runCli(o);
+      lim.success();
+      return r;
     } catch (error) {
       if (!(error instanceof RetryableLlmError) || attempt >= maxRetries) throw error;
-      console.log(`  사용 한도 또는 과부하. ${Math.round(wait / 1000)}초 기다렸다가 다시 시도 (${attempt + 1}/${maxRetries}): ${error.message.slice(0, 120)}`);
+      lim.throttled();
+      const usage = USAGE_LIMIT.test(error.message);
+      const wait = usage ? usageWait : rateWait;
+      console.log(`  ${usage ? "사용 한도" : "속도 제한 또는 과부하"}. 동시 실행 ${Math.floor(lim.limit)}개로 줄이고 ${Math.round(wait / 1000)}초 뒤 다시 시도 (${attempt + 1}/${maxRetries}): ${error.message.slice(0, 120)}`);
+      if (usage) usageWait = Math.min(usageWait * 2, 30 * 60 * 1000);
+      else rateWait = Math.min(rateWait * 2, 5 * 60 * 1000);
       await sleep(wait);
-      wait = Math.min(wait * 2, 30 * 60 * 1000);
+    } finally {
+      lim.release();
     }
   }
+}
+
+/** --concurrency 값. "auto"(기본)면 claude-cli는 64(제한기가 실제 수를 정한다), api는 4 */
+export function concurrencyOf(v: string | undefined) {
+  if (v && v !== "auto") return Math.max(1, Number(v));
+  return llmBackend() === "claude-cli" ? 64 : 4;
 }
 
 export function complete(o: CompleteOptions): Promise<CompleteResult> {

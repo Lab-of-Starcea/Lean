@@ -1,11 +1,11 @@
 // Erica 기억 추출 프롬프트를 골든셋 구간에 다시 돌려 기준선 출력을 만든다.
 //
-//   pnpm baseline:extract [--model claude-sonnet-5-5] [--limit N] [--cases me-001,me-002] [--run-id ID] [--concurrency 4]
+//   pnpm baseline:extract [--model claude-sonnet-5-5] [--limit N] [--cases me-001,me-002] [--run-id ID] [--concurrency auto]
 //
 // 출력: data/runs/extract/<runId>/ (git 제외). 이미 있는 케이스 파일은 건너뛴다(이어 돌리기).
 // Erica 후처리용 안전 장치(개인정보 가림, 안전 분류기)는 Erica 저장소(ERICA_DIR, 기본 ~/Desktop/Erica)에서
 // 수정 없이 불러온다.
-import { backendMeta, complete, describeLlmError, isFatalLlmError } from "../core/llm.ts";
+import { backendMeta, complete, describeLlmError, isFatalLlmError, concurrencyOf } from "../core/llm.ts";
 import { register } from "node:module";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -32,7 +32,7 @@ const { values: args } = parseArgs({
     limit: { type: "string" },
     cases: { type: "string" },
     "run-id": { type: "string" },
-    concurrency: { type: "string", default: "4" }
+    concurrency: { type: "string", default: "auto" }
   }
 });
 
@@ -148,7 +148,7 @@ async function main() {
       console.log(`  ${g.id}: ${out.output ? `기억 ${out.output.memories.length}개` : `실패 (${out.error})`} [${debug.stopReason}]`);
     }
   }
-  await Promise.all(Array.from({ length: Math.max(1, Number(args.concurrency)) }, worker));
+  await Promise.all(Array.from({ length: Math.max(1, concurrencyOf(args.concurrency)) }, worker));
   console.log(`완료. 실패 ${failed}개, 입력 토큰 ${totalIn}, 출력 토큰 ${totalOut}`);
   console.log(`결과: ${path.relative(ROOT, runDir)}`);
 }

@@ -1,7 +1,7 @@
 // 서리 대화방 전체 구간을 시간 순으로 따라가며 기억 저장소를 만든다. SPEC.md "케이스 만드는 법" 1.
 // 추출은 Lean Update가 만든 extract-all(lean-v4), 갱신은 Lean Update lean-v7 프롬프트.
 //
-//   pnpm store:recall [--update-prompt lean-v7] [--model claude-sonnet-5-5] [--concurrency 4] [--extract-run lean-v4__claude-sonnet-5-5]
+//   pnpm store:recall [--update-prompt lean-v7] [--model claude-sonnet-5-5] [--concurrency auto] [--extract-run lean-v4__claude-sonnet-5-5]
 //
 // 출력: data/runs/recall/store/<extractRun>__<prompt>/store.json, done.json, decisions/<chatId>/<구간>.json (git 제외)
 // 같은 주인을 건드리는 구간끼리만 시간 순으로 하나씩 처리하고, 나머지는 동시에 돈다. 중간에 멈춰도 이어서 돈다.
@@ -14,14 +14,14 @@ import { applyWindow, prepareWindow, windowEnd, windowKeys, type StoreMemory } f
 import { ericaUpdate } from "../../src/modules/update/erica-baseline.ts";
 import { buildLeanUpdatePrompt, parseLeanUpdateOutput } from "../../src/modules/update/lean.ts";
 import type { UpdateDecision } from "../../src/modules/update/types.ts";
-import { isFatalLlmError, llmBackend } from "../core/llm.ts";
+import { isFatalLlmError, llmBackend, concurrencyOf } from "../core/llm.ts";
 import { ROOT, STORE_DIR, callClaude, collectNames, loadWindows } from "./common.ts";
 
 const { values: args } = parseArgs({
   options: {
     "update-prompt": { type: "string", default: "lean-v7" },
     model: { type: "string", default: "claude-sonnet-5-5" },
-    concurrency: { type: "string", default: "4" },
+    concurrency: { type: "string", default: "auto" },
     "extract-run": { type: "string", default: "lean-v4__claude-sonnet-5-5" }
   }
 });
@@ -75,7 +75,7 @@ const last = new Map<string, Promise<void>>();
 let running = 0;
 const waiters: Array<() => void> = [];
 const acquire = async () => {
-  if (running >= Number(args.concurrency)) await new Promise<void>((r) => waiters.push(r));
+  if (running >= concurrencyOf(args.concurrency)) await new Promise<void>((r) => waiters.push(r));
   running++;
 };
 const release = () => {

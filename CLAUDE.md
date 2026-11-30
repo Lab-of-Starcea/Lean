@@ -99,6 +99,7 @@ pnpm score:recall <runId> --cases dev
    - 골든셋 100개(dev 40 + holdout 60, 모두 human), 라벨링 결정 8개. 자동 개선 루프로 lean-v2~v7, **lean-v7 채택**
    - 최종(holdout 101개 새 기억, 2026-11-29, `prompts/README.md`): lean-v7 정확도 94.1%, 훼손 0 vs Erica 74.3%, 중복 방치 22. SPEC 첫 목표 달성
    - 반복 실행은 Max 플랜 `claude -p`(`LLM_BACKEND=claude-cli`, `CLAUDE_BIN`). lean-v7은 이 경로로 쟀다(thinking 켜짐)
+   - 동시 실행은 사용량과 상관없이 속도 제한 바로 아래 최고 속도로(2026-11-30 사용자 결정). `scripts/core/llm.ts`의 제한기가 성공하면 늘리고 속도 제한이 나면 절반으로 줄인다. `--concurrency` 기본값은 auto
    - 남음: revise recall 61.5% 개선(v8, 새 holdout 필요), revise 문장 품질 판정기
 2. **Lean Recall — 기억 검색** (`src/modules/recall/`) ← 진행 중 (2026-11-30 시작)
    - 대화 한 시점에 저장된 기억 중 서리가 지금 떠올려야 할 것(최대 5개)을 고른다. 정답은 필수 묶음 + 허용

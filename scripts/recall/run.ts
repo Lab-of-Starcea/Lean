@@ -1,6 +1,6 @@
 // Lean Recall 실행: Erica 기준선(임베딩) 또는 Lean 프롬프트를 골든셋에 돌린다. 채점은 score:recall.
 //
-//   pnpm run:recall --system erica|lean-v1 [--model claude-sonnet-5-5] [--cases dev|holdout|rc-001,...] [--run-id ID] [--concurrency 4]
+//   pnpm run:recall --system erica|lean-v1 [--model claude-sonnet-5-5] [--cases dev|holdout|rc-001,...] [--run-id ID] [--concurrency auto]
 //
 // Erica는 OpenRouter 임베딩(OPENROUTER_API_KEY)을 쓰고 data/runs/recall/embeddings.json에 캐시한다.
 // 출력: data/runs/recall/<runId>/ (git 제외). 이미 있는 케이스 파일은 건너뛴다.
@@ -12,7 +12,7 @@ import { ericaQuery, ericaRecall } from "../../src/modules/recall/erica-baseline
 import { buildLeanRecallPrompt, parseLeanRecallOutput } from "../../src/modules/recall/lean.ts";
 import type { RecallOutput } from "../../src/modules/recall/types.ts";
 import { EMBED_DIMENSIONS, EMBED_MODEL, EmbeddingCache } from "../core/embed.ts";
-import { backendMeta, isFatalLlmError } from "../core/llm.ts";
+import { backendMeta, isFatalLlmError, concurrencyOf } from "../core/llm.ts";
 import { EMBED_CACHE, ROOT, RUNS_DIR, callClaude, loadCases, pool, selectCases } from "./common.ts";
 
 const { values: args } = parseArgs({
@@ -21,7 +21,7 @@ const { values: args } = parseArgs({
     model: { type: "string", default: "claude-sonnet-5-5" },
     cases: { type: "string" },
     "run-id": { type: "string" },
-    concurrency: { type: "string", default: "4" }
+    concurrency: { type: "string", default: "auto" }
   }
 });
 const system = args.system!;
@@ -56,7 +56,7 @@ if (isErica && todo.length) {
 }
 
 let failed = 0;
-await pool(todo, isErica ? 1 : Number(args.concurrency), async (g) => {
+await pool(todo, isErica ? 1 : concurrencyOf(args.concurrency), async (g) => {
   let out: CaseOutput;
   if (isErica) {
     const byId = new Map(g.input.memories.map((m) => [m.id, m.content]));

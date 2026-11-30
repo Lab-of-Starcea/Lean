@@ -1,6 +1,6 @@
 // Lean Update 골든셋 정답 초안을 Claude로 단다. 결과는 labeledBy "draft"이고, 사람이 검토해야 "human"이 된다.
 //
-//   pnpm draft:update [--model claude-opus-5-5] [--cases up-001,...] [--concurrency 3] [--force]
+//   pnpm draft:update [--model claude-opus-5-5] [--cases up-001,...] [--concurrency auto] [--force]
 //
 // 판단 기준은 src/modules/update/LABELING.md 전문을 그대로 넣는다. expected가 이미 있는 케이스는 건너뛴다(--force면 draft만 다시).
 import { readFileSync, writeFileSync } from "node:fs";
@@ -11,12 +11,13 @@ import { buildLeanUpdatePrompt } from "../../src/modules/update/lean.ts";
 import { formatErrors } from "../../src/modules/update/score.ts";
 import type { ExpectedDecision, GoldenUpdateCase } from "../../src/modules/update/types.ts";
 import { GOLDEN_DIR, ROOT, callClaude, loadGoldenUpdateDir, pool, selectCases } from "./common.ts";
+import { concurrencyOf } from "../core/llm.ts";
 
 const { values: args } = parseArgs({
   options: {
     model: { type: "string", default: "claude-opus-5-5" },
     cases: { type: "string" },
-    concurrency: { type: "string", default: "3" },
+    concurrency: { type: "string", default: "auto" },
     force: { type: "boolean", default: false }
   }
 });
@@ -40,7 +41,7 @@ const todo = selectCases(loadGoldenUpdateDir(), args.cases).filter(
 );
 console.log(`초안 대상 ${todo.length}개`);
 
-await pool(todo, Number(args.concurrency), async (g) => {
+await pool(todo, concurrencyOf(args.concurrency), async (g) => {
   const { user } = buildLeanUpdatePrompt(g.input, "");
   const r = await callClaude({ model: args.model!, system: SYSTEM, user: user.replace(/새 기억마다 결정을 JSON으로 내라\.$/, "정답 초안을 JSON으로 내라."), maxTokens: 16000, thinking: true });
   const parsed = extractJson(r.text) as { expected?: ExpectedDecision[]; notes?: string } | undefined;

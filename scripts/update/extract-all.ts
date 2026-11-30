@@ -1,6 +1,6 @@
 // 기존 기억 목록을 만들려고 서리 대화방의 모든 구간에 Lean Extract(lean-v4)를 돌린다. SPEC.md "케이스 만드는 법".
 //
-//   pnpm extract-all:update [--prompt lean-v4] [--model claude-sonnet-5-5] [--concurrency 4]
+//   pnpm extract-all:update [--prompt lean-v4] [--model claude-sonnet-5-5] [--concurrency auto]
 //
 // 출력: data/runs/update/extract-all/<prompt>__<model>/<chatId>/<구간번호 3자리>.json (git 제외)
 // 이미 있는 파일은 건너뛴다(이어 돌리기).
@@ -10,14 +10,14 @@ import { parseArgs } from "node:util";
 import { SSTT_BOT_NAME, buildAliases, listSeoriChats, loadSsttChatMessages, openSstt } from "../../src/core/sstt.ts";
 import { buildLeanV1Prompt, parseLeanV1Output } from "../../src/modules/extract/lean-v1.ts";
 import { splitWindows } from "../../src/modules/extract/windows.ts";
-import { isFatalLlmError, llmBackend } from "../core/llm.ts";
+import { isFatalLlmError, llmBackend, concurrencyOf } from "../core/llm.ts";
 import { EXTRACT_ALL_DIR, ROOT, callClaude, pool } from "./common.ts";
 
 const { values: args } = parseArgs({
   options: {
     prompt: { type: "string", default: "lean-v4" },
     model: { type: "string", default: "claude-sonnet-5-5" },
-    concurrency: { type: "string", default: "4" }
+    concurrency: { type: "string", default: "auto" }
   }
 });
 const template = readFileSync(path.join(ROOT, "src/modules/extract/prompts", `${args.prompt}.md`), "utf8");
@@ -37,7 +37,7 @@ const todo = jobs.filter((j) => !existsSync(j.file));
 console.log(`대화방 ${chatIds.length}개, 구간 ${jobs.length}개 중 ${todo.length}개 실행`);
 
 let tokensIn = 0, tokensOut = 0, failed = 0, done = 0;
-await pool(todo, Number(args.concurrency), async (j) => {
+await pool(todo, concurrencyOf(args.concurrency), async (j) => {
   const { system, user, refs } = buildLeanV1Prompt({ bot: { name: SSTT_BOT_NAME }, messages: j.messages }, template);
   let record: Record<string, unknown>;
   try {
