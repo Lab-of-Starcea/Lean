@@ -2,7 +2,7 @@
 //
 //   pnpm review-queue:recall [--random 10] [--seed 20261130]
 //
-// holdout에서 (1) 두 라벨러가 갈린 것, (2) 경계 기억이 보이는 것, (3) 나머지 중 무작위 random개.
+// holdout에서 (1) 두 라벨러가 갈린 것, (2) 경계 기억이 정답에 든 것, (3) 나머지 중 무작위 random개.
 // 출력: data/golden/recall-review.json. 이미 있으면 멈춘다 (무작위 표본을 바꾸지 않으려고).
 import { existsSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -18,7 +18,9 @@ const reasons = new Map<string, string[]>();
 const add = (id: string, r: string) => reasons.set(id, [...(reasons.get(id) ?? []), r]);
 for (const g of cases) {
   if (g.labels?.agreed === false) add(g.id, "disagreed");
-  if (g.input.memories.some((m) => m.category === "boundary")) add(g.id, "boundary");
+  // 경계 기억이 보이기만 하는 게 아니라 정답(필수나 허용)에 든 케이스만. 보이기만 하는 것까지 넣으면 holdout 절반이 넘는다 (2026-11-30)
+  const used = new Set([...g.expected.required.flat(), ...g.expected.allowed]);
+  if (g.input.memories.some((m) => m.category === "boundary" && used.has(m.id))) add(g.id, "boundary");
 }
 const rest = shuffle(cases.filter((g) => !reasons.has(g.id)).map((g) => g.id), seededRandom(Number(args.seed)));
 for (const id of rest.slice(0, Number(args.random))) add(id, "random");
