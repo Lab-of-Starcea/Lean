@@ -111,7 +111,10 @@ pnpm run:recall --system lean-v1 --prefilter 30 --cases dev   # 임베딩으로 
    - 저장소는 모든 서리 구간을 시간 순으로 lean-v4 추출 + lean-v7 갱신해서 만든다(`store.ts`). `memory_recall_traces`는 유실
    - 라벨: 두 모델 라벨러 + 판정(`labeledBy: "consensus"`), 사람은 holdout 일부만
    - 2026-11-30 첫 측정: 저장소 257개, 골든셋 83개(dev 41, holdout 42, consensus). 보이는 기억이 보통 4개라 시험이 쉬움. dev: Erica F1 78.8%, lean-v1 100%
-   - 남음: holdout 확정(사람 검토 포함), 큰 저장소 시험(`stress:recall`), 자동 개선 루프
+   - 큰 저장소 시험(`stress:recall`, 보이는 기억 60~150개)을 더했다. 라벨링 결정 8(말투, 답 길이 요청 기억은 모듈 4가 늘 넣으므로 허용)
+   - 자동 개선 루프로 lean-v2~v4, 규칙상 **lean-v2** 선택 (큰 저장소 dev F1 99.1%)
+   - holdout(2026-11-30, 결정 8 라벨, `prompts/README.md`): 큰 저장소 lean-v2 F1 93.4%, lean-v1 92.9%, Erica 14.9%. 지금 규모 lean-v1 91.5%, lean-v2 80.0%, Erica 60.4%. 누출 0. holdout 필수 묶음이 9개뿐이라 차이는 1~2개
+   - 남음: v1(덜 놓침)과 v2(잡음 적음) 중 제품 선택, 필수 recall 회복(새 holdout 필요)
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성
 
