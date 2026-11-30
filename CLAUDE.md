@@ -114,7 +114,7 @@ pnpm run:recall --system lean-v1 --prefilter 30 --cases dev   # 임베딩으로 
    - 큰 저장소 시험(`stress:recall`, 보이는 기억 60~150개)을 더했다. 라벨링 결정 8(말투, 답 길이 요청 기억은 모듈 4가 늘 넣으므로 허용)
    - 자동 개선 루프로 lean-v2~v4, 규칙상 **lean-v2** 선택 (큰 저장소 dev F1 99.1%)
    - holdout(2026-11-30, 결정 8 라벨, `prompts/README.md`): 큰 저장소 lean-v2 F1 93.4%, lean-v1 92.9%, Erica 14.9%. 지금 규모 lean-v1 91.5%, lean-v2 80.0%, Erica 60.4%. 누출 0. holdout 필수 묶음이 9개뿐이라 차이는 1~2개
-   - 남음: v1(덜 놓침)과 v2(잡음 적음) 중 제품 선택, 필수 recall 회복(새 holdout 필요)
+   - 제품에는 **lean-v2**를 쓴다(2026-11-30 사용자 결정, 잡음이 적은 쪽). 다음은 v2의 잡음 규칙을 지키며 필수 recall을 회복하는 v5, 새 holdout으로 잰다
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성
 
