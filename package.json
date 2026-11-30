@@ -23,7 +23,21 @@
     "run:update": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/update/run.ts",
     "baseline:update": "node --disable-warning=ExperimentalWarning scripts/update/run.ts --system erica",
     "review-app:update": "node --disable-warning=ExperimentalWarning scripts/extract/review-server.ts",
-    "score:update": "node --disable-warning=ExperimentalWarning scripts/update/score.ts"
+    "score:update": "node --disable-warning=ExperimentalWarning scripts/update/score.ts",
+    "store:recall": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/recall/build-store.ts",
+    "pool:recall": "node --disable-warning=ExperimentalWarning scripts/recall/build-pool.ts",
+    "label:recall": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/recall/label.ts",
+    "select:recall": "node --disable-warning=ExperimentalWarning scripts/recall/select.ts",
+    "validate:recall": "node --disable-warning=ExperimentalWarning scripts/recall/validate.ts",
+    "run:recall": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/recall/run.ts",
+    "baseline:recall": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/recall/run.ts --system erica",
+    "score:recall": "node --disable-warning=ExperimentalWarning scripts/recall/score.ts",
+    "review-queue:recall": "node --disable-warning=ExperimentalWarning scripts/recall/review-queue.ts",
+    "review-app:recall": "node --disable-warning=ExperimentalWarning scripts/extract/review-server.ts",
+    "stress:recall": "node --disable-warning=ExperimentalWarning scripts/recall/build-stress.ts",
+    "model-review:extract": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/extract/model-review.ts",
+    "model-review:update": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/update/model-review.ts",
+    "model-review:recall": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/recall/model-review.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

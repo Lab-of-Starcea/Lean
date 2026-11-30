@@ -9,6 +9,8 @@ import { loadGoldenDir, validateGoldenCase } from "../../src/modules/extract/gol
 import type { GoldenCase } from "../../src/modules/extract/types.ts";
 import { formatErrors as updateFormatErrors } from "../../src/modules/update/score.ts";
 import { UPDATE_ACTIONS, type GoldenUpdateCase } from "../../src/modules/update/types.ts";
+import { expectedErrors as recallExpectedErrors } from "../../src/modules/recall/score.ts";
+import type { GoldenRecallCase, RecallExpected } from "../../src/modules/recall/types.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // 다른 체크아웃(worktree 등)에서 띄울 때는 GOLDEN_DIR로 골든셋 폴더를 직접 가리킬 수 있다.
@@ -28,6 +30,24 @@ function loadUpdateCases(): GoldenUpdateCase[] {
   return readdirSync(updateDir).filter((f) => f.endsWith(".json")).sort()
     .map((f) => JSON.parse(readFileSync(path.join(updateDir, f), "utf8")) as GoldenUpdateCase);
 }
+// Lean Recall 화면 (System 1의 세 번째 탭). 사람은 검토 대상(recall-review.json)만 본다 (LABELING.md "라벨 만드는 법" 5).
+const recallDir = path.resolve(process.env.RECALL_GOLDEN_DIR ?? path.join(here, "../../data/golden/recall"));
+const recallSplit = path.join(path.dirname(recallDir), "recall-split.json");
+// RECALL_REVIEW_SPLIT=holdout2면 recall-review-holdout2.json을 보여 준다 (scripts/recall/review-queue.ts --split)
+const recallReviewSplit = process.env.RECALL_REVIEW_SPLIT ?? "holdout";
+const recallQueue = path.resolve(process.env.RECALL_REVIEW_FILE ?? path.join(path.dirname(recallDir), recallReviewSplit === "holdout" ? "recall-review.json" : `recall-review-${recallReviewSplit}.json`));
+const recallPage = path.resolve(here, "../recall/review-recall.html");
+const recallLabeling = path.resolve(here, "../../src/modules/recall/LABELING.md");
+function loadRecallCases(): GoldenRecallCase[] {
+  if (!existsSync(recallDir)) return [];
+  return readdirSync(recallDir).filter((f) => f.endsWith(".json")).sort()
+    .map((f) => JSON.parse(readFileSync(path.join(recallDir, f), "utf8")) as GoldenRecallCase);
+}
+const sameExpected = (a: RecallExpected, b: RecallExpected) => {
+  const norm = (e: RecallExpected) => JSON.stringify({ r: e.required.map((g) => [...g].sort()).sort(), a: [...e.allowed].sort() });
+  return norm(a) === norm(b);
+};
+
 const labeling = path.resolve(here, "../../src/modules/extract/LABELING.md");
 const brandDir = path.resolve(here, "../../assets/brand");
 const BRAND_TYPES: Record<string, string> = { ".png": "image/png", ".svg": "image/svg+xml" };
@@ -103,6 +123,43 @@ createServer(async (req, res) => {
       const errors = updateFormatErrors(next, { decisions: expected });
       for (const e of expected) if (!(UPDATE_ACTIONS as readonly string[]).includes(e.action)) errors.push(`${e.incoming}: 잘못된 결정`);
       if (errors.length > 0) return send(res, 422, { errors });
+      writeFileSync(file, JSON.stringify(next, null, 2) + "\n");
+      return send(res, 200, { ok: true, golden: next });
+    }
+    if (req.method === "GET" && url.pathname === "/recall") {
+      const style = readFileSync(page, "utf8").match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? "";
+      return send(res, 200, readFileSync(recallPage, "utf8").replace("/*EXTRACT_STYLE*/", () => style), "text/html");
+    }
+    if (req.method === "GET" && url.pathname === "/api/recall/labeling") {
+      return send(res, 200, readFileSync(recallLabeling, "utf8"), "text/markdown");
+    }
+    if (req.method === "GET" && url.pathname === "/api/recall/cases") {
+      if (!existsSync(recallDir)) return send(res, 500, { error: `골든셋 폴더가 없음: ${recallDir}` });
+      const split = existsSync(recallSplit) ? JSON.parse(readFileSync(recallSplit, "utf8")) : { dev: [], holdout: [] };
+      const queue = existsSync(recallQueue) ? JSON.parse(readFileSync(recallQueue, "utf8")) : { items: [] };
+      return send(res, 200, { cases: loadRecallCases(), split, queue });
+    }
+    const rm = url.pathname.match(/^\/api\/recall\/cases\/(rc-\d{3})$/);
+    if (req.method === "PUT" && rm) {
+      const file = path.join(recallDir, `${rm[1]}.json`);
+      if (!existsSync(file)) return send(res, 404, { error: `${rm[1]} 파일이 없어요` });
+      const current = JSON.parse(readFileSync(file, "utf8")) as GoldenRecallCase;
+      const patch = (await readBody(req)) as { expected: RecallExpected; notes?: string };
+      const expected: RecallExpected = {
+        required: (patch.expected?.required ?? []).map((g) => g.map(String)).filter((g) => g.length),
+        allowed: (patch.expected?.allowed ?? []).map(String)
+      };
+      const errors = recallExpectedErrors(current, expected);
+      if (errors.length) return send(res, 422, { errors });
+      // 처음 검토할 때의 모델 라벨을 남겨 두고, 사람이 바꿨는지 기록한다 (무작위 검사의 합의 라벨 정확도).
+      const before = current.labels?.review?.before ?? current.expected;
+      const next: GoldenRecallCase = {
+        ...current,
+        expected,
+        notes: patch.notes?.trim() || undefined,
+        labeledBy: "human",
+        labels: { ...current.labels, review: { before, changed: !sameExpected(before, expected), reviewedAt: new Date().toISOString() } }
+      };
       writeFileSync(file, JSON.stringify(next, null, 2) + "\n");
       return send(res, 200, { ok: true, golden: next });
     }

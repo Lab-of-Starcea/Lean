@@ -1,6 +1,6 @@
 // Lean Update 실행: Erica 기준선(LLM 없음) 또는 Lean 프롬프트를 골든셋에 돌린다. 채점은 score:update.
 //
-//   pnpm run:update --system erica|lean-v1 [--model claude-sonnet-5-5] [--cases dev|holdout|up-001,...] [--run-id ID] [--concurrency 4]
+//   pnpm run:update --system erica|lean-v1 [--model claude-sonnet-5-5] [--cases dev|holdout|up-001,...] [--run-id ID] [--concurrency auto]
 //
 // 출력: data/runs/update/<runId>/ (git 제외). 이미 있는 케이스 파일은 건너뛴다.
 import { createHash } from "node:crypto";
@@ -10,7 +10,7 @@ import { parseArgs } from "node:util";
 import { ericaUpdate } from "../../src/modules/update/erica-baseline.ts";
 import { buildLeanUpdatePrompt, parseLeanUpdateOutput } from "../../src/modules/update/lean.ts";
 import type { UpdateOutput } from "../../src/modules/update/types.ts";
-import { backendMeta, isFatalLlmError } from "../core/llm.ts";
+import { backendMeta, isFatalLlmError, concurrencyOf } from "../core/llm.ts";
 import { ROOT, RUNS_DIR, callClaude, loadGoldenUpdateDir, pool, selectCases } from "./common.ts";
 
 const { values: args } = parseArgs({
@@ -19,7 +19,7 @@ const { values: args } = parseArgs({
     model: { type: "string", default: "claude-sonnet-5-5" },
     cases: { type: "string" },
     "run-id": { type: "string" },
-    concurrency: { type: "string", default: "4" }
+    concurrency: { type: "string", default: "auto" }
   }
 });
 const system = args.system!;
@@ -47,7 +47,7 @@ const todo = cases.filter((c) => !existsSync(path.join(runDir, "outputs", `${c.i
 console.log(`${runId}: ${cases.length}개 중 ${todo.length}개 실행`);
 let failed = 0;
 
-await pool(todo, Number(args.concurrency), async (g) => {
+await pool(todo, concurrencyOf(args.concurrency), async (g) => {
   let out: CaseOutput;
   if (isErica) {
     const output = ericaUpdate(g.input);
