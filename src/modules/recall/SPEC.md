@@ -114,7 +114,7 @@ Lean으로 뽑고 고친 저장소는 291구간 전체에서 기억 257개뿐이
 
 ## 사람 검토
 
-`pnpm review-queue:recall`로 holdout의 검토 대상(갈림, 경계 기억이 정답에 든 것, 무작위 10개)을 `data/golden/recall-review.json`에 고정하고, `pnpm review-app:recall` → http://localhost:4173/recall (System 1의 Recall 탭)에서 본다. 확인한 케이스는 `labeledBy: "human"`이 되고 고쳤는지가 `labels.review.changed`에 남는다. `pnpm validate:recall`이 무작위 표본의 합의 라벨 정확도를 보여 준다.
+`pnpm review-queue:recall`로 holdout의 검토 대상(갈림, 경계 기억이 필수인 것, 무작위 10개)을 `data/golden/recall-review.json`에 고정하고, `pnpm review-app:recall` → http://localhost:4173/recall (System 1의 Recall 탭)에서 본다. 확인한 케이스는 `labeledBy: "human"`이 되고 고쳤는지가 `labels.review.changed`에 남는다. `pnpm validate:recall`이 무작위 표본의 합의 라벨 정확도를 보여 준다.
 
 ## 실행 결과 형식
 
