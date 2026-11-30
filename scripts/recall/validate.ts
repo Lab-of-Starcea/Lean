@@ -1,0 +1,25 @@
+// Lean Recall 골든셋 형식 검증과 라벨 진행률.  pnpm validate:recall
+import { existsSync } from "node:fs";
+import { expectedErrors } from "../../src/modules/recall/score.ts";
+import { SPLIT_FILE, loadCases, loadSplit } from "./common.ts";
+
+const cases = loadCases();
+let bad = 0;
+for (const g of cases) {
+  const errors = expectedErrors(g);
+  if (!["draft", "consensus", "human"].includes(g.labeledBy)) errors.push(`labeledBy 값 이상: ${String(g.labeledBy)}`);
+  if (g.input.messages.at(-1)?.id !== g.source.messageId) errors.push("마지막 메시지가 시점 메시지가 아님");
+  if (errors.length) {
+    bad++;
+    console.log(`${g.id}: ${errors.join("; ")}`);
+  }
+}
+const count = (pred: (g: (typeof cases)[number]) => boolean) => cases.filter(pred).length;
+console.log(`케이스 ${cases.length}개, 형식 오류 ${bad}개`);
+console.log(`라벨: A ${count((g) => !!g.labels?.a)}, B ${count((g) => !!g.labels?.b)}, 합의 ${count((g) => g.labels?.agreed === true)}, 판정 ${count((g) => !!g.labels?.adjudication)}`);
+console.log(`labeledBy: draft ${count((g) => g.labeledBy === "draft")}, consensus ${count((g) => g.labeledBy === "consensus")}, human ${count((g) => g.labeledBy === "human")}`);
+console.log(`필수 있는 시점 ${count((g) => g.expected.required.length > 0)}, 빈 시점 ${count((g) => g.expected.required.length === 0)}, 필수 묶음 ${cases.reduce((s, g) => s + g.expected.required.length, 0)}`);
+if (existsSync(SPLIT_FILE)) {
+  const split = loadSplit();
+  console.log(`분할: dev ${split.dev.length}, holdout ${split.holdout.length}`);
+}

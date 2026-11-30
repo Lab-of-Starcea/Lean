@@ -11,6 +11,7 @@ AI 캐릭터 제품(이전 구현: Erica / 캐릭터 "서리")의 핵심 로직�
 - 점수 없이 "나아진 것 같다"로 판단하지 않는다. 프롬프트·모델을 바꾸면 같은 골든셋으로 다시 재고 기록한다.
 - 무엇을 기억할지, 캐릭터가 어떻게 행동할지는 **제품 결정**이다. 기준이 애매하면 임의로 정하지 말고 사용자에게 묻고, 정해진 것은 문서에 남긴다.
 - AI가 단 라벨은 `labeledBy: "draft"`다. 사람이 검토한 것만 `"human"`이며, 확정 점수는 `"human"` 케이스로만 낸다.
+  - 예외 (2026-11-30 사용자 결정, Lean Recall부터): 두 모델 라벨러가 따로 달고 갈리면 판정 모델이 정한 라벨은 `"consensus"`다. 사람은 holdout에서 갈린 것, 경계·사생활이 걸린 것, 무작위 10개만 본다. 확정 점수는 `"consensus"`와 `"human"`으로 내고, 무작위 10개의 합의 라벨 정확도를 함께 적는다.
 
 ## 데이터 규칙 (중요)
 
@@ -19,7 +20,7 @@ AI 캐릭터 제품(이전 구현: Erica / 캐릭터 "서리")의 핵심 로직�
   - 원본은 `~/Library/Application Support/Erica/`에 있다. 원본은 앱이 사용 중이므로 직접 실험하지 않는다.
 - `data/raw/`, `data/golden/`, `data/runs/`, `.env`는 git에서 제외된다. **실제 대화 내용을 커밋하거나, 커밋되는 문서·코드·이슈·PR에 인용하지 않는다.**
 - 이 데이터는 로컬(이 Mac)에만 있다. 클라우드 환경에서는 데이터가 필요한 작업(골든셋 검토, 채점 실행)을 할 수 없다. 그런 작업은 로컬 폴더에서 한다.
-- API 키는 `.env`(`ANTHROPIC_API_KEY`). `.env.example`에는 키 이름만 둔다.
+- API 키는 `.env`(`ANTHROPIC_API_KEY`, 임베딩은 `OPENROUTER_API_KEY`). `.env.example`에는 키 이름만 둔다.
 
 ## 구조
 
@@ -61,6 +62,18 @@ pnpm review-app:update            # 검토 앱 System 1, http://localhost:4173/u
 pnpm baseline:update --cases dev  # Erica 지문 기준선 (LLM 없음)
 pnpm run:update --system lean-v1 --cases dev
 pnpm score:update <runId> --cases dev
+
+# Lean Recall
+pnpm store:recall                 # 모든 서리 구간을 시간 순으로 lean-v7 갱신 → 시점별 저장소 (.env 필요)
+pnpm pool:recall                  # 후보 시점 200개 → data/golden/recall-pool/
+pnpm label:recall --stage a --pool   # 라벨러 A (opus)
+pnpm select:recall                # 필수 있음 50 + 빈 시점 50, dev 40 / holdout 60 (대화방 단위)
+pnpm label:recall --stage b       # 라벨러 B
+pnpm label:recall --stage judge   # 합의는 합치고 갈린 것은 판정 → consensus
+pnpm validate:recall
+pnpm baseline:recall --cases dev  # Erica 임베딩 기준선 (OPENROUTER_API_KEY)
+pnpm run:recall --system lean-v1 --cases dev
+pnpm score:recall <runId> --cases dev
 ```
 
 ## 모듈 로드맵과 현황
@@ -87,7 +100,12 @@ pnpm score:update <runId> --cases dev
    - 최종(holdout 101개 새 기억, 2026-11-29, `prompts/README.md`): lean-v7 정확도 94.1%, 훼손 0 vs Erica 74.3%, 중복 방치 22. SPEC 첫 목표 달성
    - 반복 실행은 Max 플랜 `claude -p`(`LLM_BACKEND=claude-cli`, `CLAUDE_BIN`). lean-v7은 이 경로로 쟀다(thinking 켜짐)
    - 남음: revise recall 61.5% 개선(v8, 새 holdout 필요), revise 문장 품질 판정기
-2. **Lean Recall — 기억 검색** — `memory_recall_traces`가 유실돼 평가셋을 1a 결과로 새로 만들어야 한다
+2. **Lean Recall — 기억 검색** (`src/modules/recall/`) ← 진행 중 (2026-11-30 시작)
+   - 대화 한 시점에 저장된 기억 중 서리가 지금 떠올려야 할 것(최대 5개)을 고른다. 정답은 필수 묶음 + 허용
+   - Erica: 지금 메시지 한 줄만 임베딩(text-embedding-3-small)해 유사도 0.85 + 중요도·반복·최신성, 문턱 0.25, 5개. 기준선 `erica-baseline.ts`
+   - 저장소는 모든 서리 구간을 시간 순으로 lean-v4 추출 + lean-v7 갱신해서 만든다(`store.ts`). `memory_recall_traces`는 유실
+   - 라벨: 두 모델 라벨러 + 판정(`labeledBy: "consensus"`), 사람은 holdout 일부만
+   - 남음: 저장소 재생, 골든셋, 기준선, lean-v1, 자동 개선 루프
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성
 
