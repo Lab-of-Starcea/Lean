@@ -107,7 +107,7 @@ pnpm run:recall --system lean-v1 --prefilter 30 --cases dev   # 임베딩으로 
    - 반복 실행은 Max 플랜 `claude -p`(`LLM_BACKEND=claude-cli`, `CLAUDE_BIN`). lean-v7은 이 경로로 쟀다(thinking 켜짐)
    - 동시 실행은 사용량과 상관없이 속도 제한 바로 아래 최고 속도로(2026-11-30 사용자 결정). `scripts/core/llm.ts`의 제한기가 성공하면 늘리고 속도 제한이 나면 절반으로 줄인다. `--concurrency` 기본값은 auto
    - 남음: revise recall 61.5% 개선(v8, 새 holdout 필요), revise 문장 품질 판정기
-2. **Lean Recall — 기억 검색** (`src/modules/recall/`) ← 진행 중 (2026-11-30 시작)
+2. **Lean Recall — 기억 검색** (`src/modules/recall/`) ← 첫 목표 달성 (2026-11-30)
    - 대화 한 시점에 저장된 기억 중 서리가 지금 떠올려야 할 것(최대 5개)을 고른다. 정답은 필수 묶음 + 허용
    - Erica: 지금 메시지 한 줄만 임베딩(text-embedding-3-small)해 유사도 0.85 + 중요도·반복·최신성, 문턱 0.25, 5개. 기준선 `erica-baseline.ts`
    - 저장소는 모든 서리 구간을 시간 순으로 lean-v4 추출 + lean-v7 갱신해서 만든다(`store.ts`). `memory_recall_traces`는 유실
@@ -118,8 +118,8 @@ pnpm run:recall --system lean-v1 --prefilter 30 --cases dev   # 임베딩으로 
    - holdout(2026-11-30, 결정 8 라벨, `prompts/README.md`): 큰 저장소 lean-v2 F1 93.4%, lean-v1 92.9%, Erica 14.9%. 지금 규모 lean-v1 91.5%, lean-v2 80.0%, Erica 60.4%. 누출 0. holdout 필수 묶음이 9개뿐이라 차이는 1~2개
    - 제품에는 **lean-v2**를 쓴다(2026-11-30 사용자 결정, 잡음이 적은 쪽)
    - holdout2 55개(rc-084~138)를 새로 만들고 기존 holdout을 개선용에 합쳐 lean-v5~v7. 개선용에서는 v6이 가장 높았지만 holdout2에서 v2보다 낮아 v2 유지
-   - holdout2(사람 검토 전): 큰 저장소 lean-v2 F1 96.2%, v6 91.4%, v1 90.0%, Erica 29.0%. 지금 규모 v1 97.5%, v2 94.5%, v6 93.8%, Erica 79.2%. 누출 0
-   - 남음: holdout2 사람 검토 25개(경계 15, 무작위 10) 후 확정 점수
+   - holdout2 확정(55개, consensus + Mythos 5.2 검토 + 사람 확인 5개, 사람 수용 5/5): 큰 저장소 lean-v2 F1 96.1%, v6 92.0%, v1 89.9%, Erica 32.4%. 지금 규모 v1 97.6%, v2 95.1%, v6 95.1%, Erica 79.3%. 누출 0. **SPEC 첫 목표 달성**, 제품 버전 lean-v2
+   - 남음: 지금 규모에서 v2가 v1보다 필수를 2개 더 놓침(29/32 vs 31/32), 지연과 비용 측정(제품 경로)
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성
 
