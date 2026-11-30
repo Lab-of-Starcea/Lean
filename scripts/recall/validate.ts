@@ -20,15 +20,18 @@ console.log(`케이스 ${cases.length}개, 형식 오류 ${bad}개`);
 console.log(`라벨: A ${count((g) => !!g.labels?.a)}, B ${count((g) => !!g.labels?.b)}, 합의 ${count((g) => g.labels?.agreed === true)}, 판정 ${count((g) => !!g.labels?.adjudication)}`);
 console.log(`labeledBy: draft ${count((g) => g.labeledBy === "draft")}, consensus ${count((g) => g.labeledBy === "consensus")}, human ${count((g) => g.labeledBy === "human")}`);
 console.log(`필수 있는 시점 ${count((g) => g.expected.required.length > 0)}, 빈 시점 ${count((g) => g.expected.required.length === 0)}, 필수 묶음 ${cases.reduce((s, g) => s + g.expected.required.length, 0)}`);
-const reviewed = cases.filter((g) => g.labels?.review);
-if (reviewed.length) {
-  const queueFile = path.join(path.dirname(SPLIT_FILE), "recall-review.json");
+const splitNow = existsSync(SPLIT_FILE) ? loadSplit() : undefined;
+for (const name of ["holdout", "holdout2"] as const) {
+  const inSplit = new Set(splitNow?.[name] ?? []);
+  const reviewed = cases.filter((g) => g.labels?.review && inSplit.has(g.id));
+  if (!reviewed.length) continue;
+  const queueFile = path.join(path.dirname(SPLIT_FILE), name === "holdout" ? "recall-review.json" : `recall-review-${name}.json`);
   const queue = existsSync(queueFile) ? (JSON.parse(readFileSync(queueFile, "utf8")) as { items: Array<{ id: string; reasons: string[] }> }).items : [];
   const randomIds = new Set(queue.filter((x) => x.reasons.includes("random")).map((x) => x.id));
   const random = reviewed.filter((g) => randomIds.has(g.id));
-  console.log(`사람 검토 ${reviewed.length}개 중 고친 것 ${reviewed.filter((g) => g.labels!.review!.changed).length}개. 무작위 표본 합의 라벨 정확도 ${random.filter((g) => !g.labels!.review!.changed).length}/${random.length}`);
+  console.log(`${name} 사람 검토 ${reviewed.length}개 중 고친 것 ${reviewed.filter((g) => g.labels!.review!.changed).length}개. 무작위 표본 합의 라벨 정확도 ${random.filter((g) => !g.labels!.review!.changed).length}/${random.length}`);
 }
 if (existsSync(SPLIT_FILE)) {
   const split = loadSplit();
-  console.log(`분할: dev ${split.dev.length}, holdout ${split.holdout.length}`);
+  console.log(`분할: dev ${split.dev.length}, holdout ${split.holdout.length}${split.holdout2 ? `, holdout2 ${split.holdout2.length}` : ""}`);
 }

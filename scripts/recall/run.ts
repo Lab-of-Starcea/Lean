@@ -13,7 +13,7 @@ import { buildLeanRecallPrompt, parseLeanRecallOutput } from "../../src/modules/
 import type { RecallOutput } from "../../src/modules/recall/types.ts";
 import { EMBED_DIMENSIONS, EMBED_MODEL, EmbeddingCache } from "../core/embed.ts";
 import { backendMeta, isFatalLlmError, concurrencyOf } from "../core/llm.ts";
-import { EMBED_CACHE, RECALL_SET, ROOT, RUNS_DIR, callClaude, loadCases, pool, selectCases } from "./common.ts";
+import { EMBED_CACHE, RECALL_SET, ROOT, RUNS_DIR, callClaude, loadCases, pool, selectCases, isSplitSpec } from "./common.ts";
 import { cosine } from "../../src/modules/recall/erica-baseline.ts";
 import type { RecallInput } from "../../src/modules/recall/types.ts";
 
@@ -38,7 +38,7 @@ if (!isErica) {
 }
 const cases = selectCases(loadCases(), args.cases);
 const prefilter = !isErica && args.prefilter ? Number(args.prefilter) : 0;
-const tag = `${RECALL_SET === "stress" ? "stress-" : ""}${args.cases && ["dev", "holdout"].includes(args.cases) ? args.cases : new Date().toISOString().slice(0, 10)}`;
+const tag = `${RECALL_SET === "stress" ? "stress-" : ""}${args.cases && isSplitSpec(args.cases) ? args.cases.replaceAll("+", "-") : new Date().toISOString().slice(0, 10)}`;
 const runId = args["run-id"] ?? `${isErica ? "erica-embedding" : `${system}${prefilter ? `+emb${prefilter}` : ""}__${model}`}__${tag}`;
 /** 미리 거르기용 검색어: 최근 메시지 3개 */
 const contextQuery = (input: RecallInput) => input.messages.slice(-3).map((m) => m.content).join("\n");

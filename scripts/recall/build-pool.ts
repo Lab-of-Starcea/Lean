@@ -1,6 +1,7 @@
 // 골든셋 후보 시점(pool)을 뽑는다. SPEC.md "케이스 만드는 법" 2.
 //
-//   pnpm pool:recall [--count 200] [--seed 20261130] [--per-window 3] [--per-chat 10] [--min-visible 3] [--context 12] [--store-run lean-v4__claude-sonnet-5-5__lean-v7]
+//   pnpm pool:recall [--count 200] [--seed 20261130] [--per-window 3] [--per-chat 10] [--min-visible 3] [--context 12] [--store-run lean-v4__claude-sonnet-5-5__lean-v7] [--exclude-golden]
+//   --exclude-golden: 지금 골든셋(data/golden/recall)에 있는 시점 메시지는 뽑지 않는다 (holdout2용, 다른 seed와 RECALL_POOL_DIR을 함께 쓴다)
 //
 // 구간마다 사용자 메시지를 per-window개까지 무작위로 고르고, 그 직전의 저장소에서 지금 말한 사람에게 보이는 기억이 min-visible개 이상이면 후보로 둔다.
 // 출력: data/golden/recall-pool/pool-NNN.json (labeledBy "draft", expected 비어 있음). 이미 있는 폴더면 멈춘다.
@@ -11,7 +12,7 @@ import { SSTT_BOT_NAME, SSTT_SNAPSHOT } from "../../src/core/sstt.ts";
 import { seededRandom, shuffle } from "../../src/modules/extract/windows.ts";
 import { isVisible, snapshotAt, toRecallMemories, type StoreMemory } from "../../src/modules/recall/store.ts";
 import type { GoldenRecallCase } from "../../src/modules/recall/types.ts";
-import { POOL_DIR, STORE_DIR, collectNames, loadWindows } from "./common.ts";
+import { MAIN_GOLDEN_DIR, POOL_DIR, STORE_DIR, collectNames, loadCases, loadWindows } from "./common.ts";
 
 const { values: args } = parseArgs({
   options: {
@@ -21,7 +22,8 @@ const { values: args } = parseArgs({
     "per-chat": { type: "string", default: "10" },
     "min-visible": { type: "string", default: "3" },
     context: { type: "string", default: "12" },
-    "store-run": { type: "string", default: "lean-v4__claude-sonnet-5-5__lean-v7" }
+    "store-run": { type: "string", default: "lean-v4__claude-sonnet-5-5__lean-v7" },
+    "exclude-golden": { type: "boolean", default: false }
   }
 });
 if (existsSync(POOL_DIR)) throw new Error(`${POOL_DIR}가 이미 있습니다. 새로 뽑으려면 폴더를 옮기세요.`);
@@ -31,11 +33,12 @@ const store = JSON.parse(readFileSync(path.join(STORE_DIR, storeRun, "store.json
 const windows = loadWindows(extractRun);
 const people = collectNames(windows);
 const rand = seededRandom(Number(args.seed));
+const excluded = new Set(args["exclude-golden"] ? loadCases(MAIN_GOLDEN_DIR).map((g) => g.source.messageId) : []);
 
 type Candidate = GoldenRecallCase;
 const candidates: Candidate[] = [];
 for (const w of windows) {
-  const positions = w.messages.map((m, i) => ({ m, i })).filter(({ m, i }) => m.role === "user" && m.userKey && i >= 3 && m.content.trim().length > 0);
+  const positions = w.messages.map((m, i) => ({ m, i })).filter(({ m, i }) => m.role === "user" && m.userKey && i >= 3 && m.content.trim().length > 0 && !excluded.has(m.id));
   for (const { m: q, i } of shuffle(positions, rand).slice(0, Number(args["per-window"]))) {
     const snap = snapshotAt(store, q.createdAt);
     const visible = snap.filter((m) => isVisible(m, w.chatId, q.userKey!));
@@ -80,4 +83,5 @@ picked.forEach((c, i) => {
   writeFileSync(path.join(POOL_DIR, `${c.id}.json`), JSON.stringify(c, null, 2) + "\n");
 });
 const sizes = picked.map((c) => c.input.memories.length).sort((a, b) => a - b);
+if (excluded.size) console.log(`지금 골든셋 시점 ${excluded.size}개는 뺐습니다.`);
 console.log(`후보 ${candidates.length}개 중 ${picked.length}개 (대화방 ${used.size}개). 보이는 기억 수 중앙값 ${sizes[Math.floor(sizes.length / 2)] ?? 0}, 최대 ${sizes.at(-1) ?? 0}`);

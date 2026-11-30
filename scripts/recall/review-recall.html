@@ -116,7 +116,7 @@ function bookIcon() {
 
 function names(g) { return new Map(g.input.people.map((p) => [p.userKey, p.name])); }
 function who(g, s) { return s.kind === "channel" ? "채널" : s.kind === "self" ? "나" : names(g).get(s.userKey) || s.userKey; }
-function splitOf(id) { return S.split.dev.includes(id) ? "dev" : S.split.holdout.includes(id) ? "holdout" : ""; }
+function splitOf(id) { return S.split.dev.includes(id) ? "dev" : S.split.holdout.includes(id) ? "holdout" : (S.split.holdout2 ?? []).includes(id) ? "holdout2" : ""; }
 
 // ---------- 초안: 기억마다 필수(묶음 번호) / 허용 / 무관 ----------
 function loadDraft() {

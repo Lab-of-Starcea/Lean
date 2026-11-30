@@ -33,7 +33,9 @@ function loadUpdateCases(): GoldenUpdateCase[] {
 // Lean Recall 화면 (System 1의 세 번째 탭). 사람은 검토 대상(recall-review.json)만 본다 (LABELING.md "라벨 만드는 법" 5).
 const recallDir = path.resolve(process.env.RECALL_GOLDEN_DIR ?? path.join(here, "../../data/golden/recall"));
 const recallSplit = path.join(path.dirname(recallDir), "recall-split.json");
-const recallQueue = path.join(path.dirname(recallDir), "recall-review.json");
+// RECALL_REVIEW_SPLIT=holdout2면 recall-review-holdout2.json을 보여 준다 (scripts/recall/review-queue.ts --split)
+const recallReviewSplit = process.env.RECALL_REVIEW_SPLIT ?? "holdout";
+const recallQueue = path.join(path.dirname(recallDir), recallReviewSplit === "holdout" ? "recall-review.json" : `recall-review-${recallReviewSplit}.json`);
 const recallPage = path.resolve(here, "../recall/review-recall.html");
 const recallLabeling = path.resolve(here, "../../src/modules/recall/LABELING.md");
 function loadRecallCases(): GoldenRecallCase[] {
