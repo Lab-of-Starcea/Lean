@@ -30,6 +30,8 @@ AI 캐릭터 제품(이전 구현: Erica / 캐릭터 "서리")의 핵심 로직�
 ```
 src/core/snapshot.ts              스냅샷 경로 + (유실된) app.db 읽기
 src/core/sstt.ts                  SSTT 스냅샷 읽기 (턴 → ChatMessage, 서리 대화방 필터, 고정 가명)
+src/core/sstt-view.ts             Lean View용 SSTT 읽기 (대화방 묶음, 턴 기록, 검색, 화면용 가리기)
+scripts/view/                     Lean View (System 2): SSTT 대화를 보는 로컬 웹 앱, 읽기 전용
 src/modules/<모듈>/SPEC.md        모듈 스펙 (입출력 계약, 측정 항목)
 src/e2e/                          세 모듈을 이어 붙인 끝에서 끝까지 평가 (SPEC.md, LABELING.md)
 src/modules/<모듈>/LABELING.md    골든셋 라벨링 기준과 확정된 결정 사항
@@ -48,6 +50,7 @@ docs/design/macos-native-ui.md    웹 도구 UI 기준 (macOS 네이티브 느�
 ```bash
 pnpm typecheck                    # tsc --noEmit
 pnpm test                         # node:test
+pnpm view                         # Lean View (System 2), SSTT 대화 보기 http://localhost:4174 (읽기 전용, 기본은 가명과 가리기)
 pnpm sample:extract               # 골든셋 초안 구간 샘플링 (seed 고정, 기존 파일 안 덮어씀)
 pnpm validate:extract             # 골든셋 형식 검증 + 검토 진행률
 pnpm review:extract               # 검토용 마크다운 생성 (data/golden/extract-review.md)
