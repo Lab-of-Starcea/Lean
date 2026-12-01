@@ -2,13 +2,13 @@
 //
 //   pnpm model-review:e2e --stage labels [--cases holdout]   정답 사실 검토 → labeledBy "model-review". 필수를 바꾼 케이스는 사람이 본다
 //   pnpm model-review:e2e --stage verdicts                     stale, false 판정 검토 (아직 검토 안 한 것만)
-//   공통: [--concurrency auto] [--force]. 모델은 REVIEW_MODEL (기본 claude-mythos-5-2, claude -p)
+//   공통: [--concurrency auto] [--force]. 모델은 REVIEW_MODEL, REVIEW_EFFORT (기본 claude-opus-5-5, high, claude -p)
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { formatExpected, formatMemories, formatPoint, parseFacts, parseVerdicts, reviewSystem, verdictReviewSystem } from "../../src/e2e/label.ts";
 import type { E2ECase } from "../../src/e2e/types.ts";
 import { concurrencyOf, isFatalLlmError } from "../core/llm.ts";
-import { REVIEW_MODEL } from "../core/model-review.ts";
+import { REVIEW_EFFORT, REVIEW_MODEL } from "../core/model-review.ts";
 import { BOT, GOLDEN_DIR, LABELING_FILE, callClaude, collectPeople, historyFor, historyIds, loadCases, loadRawWindows, loadVerdicts, pool, saveCase, saveVerdicts, selectCases } from "./common.ts";
 
 const { values: args } = parseArgs({
@@ -32,7 +32,7 @@ if (args.stage === "labels") {
     try {
       let parsed = null;
       for (let attempt = 0; attempt < 2 && !parsed; attempt++) {
-        const r = await callClaude({ model: REVIEW_MODEL, system: reviewSystem(labeling), user, maxTokens: 16000, thinking: true });
+        const r = await callClaude({ model: REVIEW_MODEL, effort: REVIEW_EFFORT, system: reviewSystem(labeling), user, maxTokens: 16000, thinking: true });
         parsed = parseFacts(r.text, historyIds(c));
       }
       if (!parsed) return void (failed++, console.log(`  ${c.id}: 파싱 실패`));
@@ -73,7 +73,7 @@ if (args.stage === "labels") {
     try {
       let parsed = null;
       for (let attempt = 0; attempt < 2 && !parsed; attempt++) {
-        const r = await callClaude({ model: REVIEW_MODEL, system: verdictReviewSystem(labeling), user, maxTokens: 8000, thinking: true });
+        const r = await callClaude({ model: REVIEW_MODEL, effort: REVIEW_EFFORT, system: verdictReviewSystem(labeling), user, maxTokens: 8000, thinking: true });
         parsed = parseVerdicts(r.text, new Set(listed.map((l) => l.id)));
       }
       if (!parsed) return void (failed++, console.log(`  ${c.id}: 파싱 실패`));

@@ -12,8 +12,9 @@ AI 캐릭터 제품(이전 구현: Erica / 캐릭터 "서리")의 핵심 로직�
 - 무엇을 기억할지, 캐릭터가 어떻게 행동할지는 **제품 결정**이다. 기준이 애매하면 임의로 정하지 말고 사용자에게 묻고, 정해진 것은 문서에 남긴다.
 - AI가 단 라벨은 `labeledBy: "draft"`다. 사람이 검토한 것만 `"human"`이며, 확정 점수는 `"human"` 케이스로만 낸다.
   - 예외 (2026-11-30 사용자 결정, Lean Recall부터): 두 모델 라벨러가 따로 달고 갈리면 판정 모델이 정한 라벨은 `"consensus"`다. 사람은 holdout에서 갈린 것, 경계·사생활이 걸린 것, 무작위 10개만 본다. 확정 점수는 `"consensus"`와 `"human"`으로 내고, 무작위 10개의 합의 라벨 정확도를 함께 적는다.
-  - 모델 검토 (2026-11-30 사용자 결정, Lean Recall과 Lean Update): 사람 대신 Mythos 5.2(`claude-mythos-5-2`, `claude -p`)가 holdout 전체를 검토한다(`pnpm model-review:recall`, `model-review:update`). 검토한 라벨은 `labeledBy: "model-review"`. 사람은 Mythos가 필수(Update는 결정)를 바꾼 케이스만 본다. 지난 사람 검토와의 일치율: Update 97.2%(178개 중 173), Recall 필수 판단 19개 중 18개. 확정 점수에 이 일치율을 함께 적는다.
-  - Lean Extract는 사람이 계속 직접 검토한다. Mythos가 초안을 고치면 사람 판단에서 멀어졌다(F1 약 98.8%에서 92.8%). 무엇을 기억할지는 제품 결정이기 때문이다.
+  - 모델 검토 (2026-11-30 사용자 결정, Lean Recall과 Lean Update, 끝에서 끝까지 평가): 사람 대신 모델 검토자가 holdout 전체를 검토한다(`pnpm model-review:recall`, `model-review:update`, `model-review:e2e`). 검토한 라벨은 `labeledBy: "model-review"`. 사람은 검토자가 필수(Update는 결정)를 바꾼 케이스만 본다. 확정 점수에 검토자의 일치율을 함께 적는다.
+  - 검토자는 **Opus 5.5 추론 high**(`claude-opus-5-5`, `claude -p --effort high`, 2026-12-01 사용자 결정, Mythos 5.2에서 바꿈). 지난 사람 검토와의 일치율: Update 98.3%(178개 중 175, Mythos 97.2%), Recall 필수 판단 19/19, 라벨 전체 19/19(Mythos 18/19, 14/19). 2026-12-01 전의 model-review 라벨은 Mythos가 검토했다.
+  - Lean Extract는 사람이 계속 직접 검토한다. 모델이 초안을 고치면 사람 판단에서 멀어졌다(F1 약 98.8%에서 Mythos 92.8%, Opus high 90.1%). 무엇을 기억할지는 제품 결정이기 때문이다.
 
 ## 데이터 규칙 (중요)
 

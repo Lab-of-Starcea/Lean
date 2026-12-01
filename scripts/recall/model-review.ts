@@ -13,7 +13,7 @@ import { parseLabel } from "../../src/modules/recall/label.ts";
 import { formatRecallInput } from "../../src/modules/recall/lean.ts";
 import type { RecallExpected } from "../../src/modules/recall/types.ts";
 import { concurrencyOf } from "../core/llm.ts";
-import { REVIEW_MODEL, markdownSections, reviewDir, reviewerSystem } from "../core/model-review.ts";
+import { REVIEW_EFFORT, REVIEW_MODEL, markdownSections, reviewDir, reviewerSystem } from "../core/model-review.ts";
 import { GOLDEN_DIR, RECALL_SET, ROOT, callClaude, loadCases, pool, selectCases } from "./common.ts";
 
 const { values: args } = parseArgs({ options: { cases: { type: "string" }, reviewed: { type: "boolean", default: false }, apply: { type: "boolean", default: false }, concurrency: { type: "string", default: "auto" } } });
@@ -40,7 +40,7 @@ await pool(todo, concurrencyOf(args.concurrency), async (g) => {
   const user = `${formatRecallInput(g.input)}\n\n## 초안 라벨\n${show(draftOf(g))}\n\n틀린 것만 고쳐서 최종 라벨을 JSON으로 내라.`;
   const visible = new Set(g.input.memories.map((m) => m.id));
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await callClaude({ model: REVIEW_MODEL, system: SYSTEM, user, maxTokens: 16000, thinking: true });
+    const r = await callClaude({ model: REVIEW_MODEL, effort: REVIEW_EFFORT, system: SYSTEM, user, maxTokens: 16000, thinking: true });
     const parsed = parseLabel(r.text, visible);
     if (parsed) {
       writeFileSync(path.join(dir, `${g.id}.json`), JSON.stringify({ id: g.id, model: REVIEW_MODEL, draft: draftOf(g), expected: parsed.expected, notes: parsed.notes, reasons: parsed.reasons }, null, 2) + "\n");

@@ -6,9 +6,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-/** claude -p로 부른다 (LLM_BACKEND=claude-cli). 다른 모델로 재려면 REVIEW_MODEL */
-export const REVIEW_MODEL = process.env.REVIEW_MODEL ?? "claude-mythos-5-2";
-export const reviewDir = (module: string) => path.join(ROOT, "data/runs/model-review", module, REVIEW_MODEL);
+/**
+ * claude -p로 부른다 (LLM_BACKEND=claude-cli). 다른 모델로 재려면 REVIEW_MODEL, REVIEW_EFFORT.
+ * 2026-12-01 사용자 결정: Mythos 5.2 대신 Opus 5.5 추론 high. 같은 사람 검토와의 일치율이 Update 98.3%(Mythos 97.2%),
+ * Recall 필수 19/19(Mythos 18/19)였다. Extract는 여전히 사람이 검토한다(Opus high F1 90.1, Mythos 92.8, 초안 98.8).
+ */
+export const REVIEW_MODEL = process.env.REVIEW_MODEL ?? "claude-opus-5-5";
+export const REVIEW_EFFORT = process.env.REVIEW_EFFORT ?? "high";
+export const reviewDir = (module: string) => path.join(ROOT, "data/runs/model-review", module, REVIEW_EFFORT ? `${REVIEW_MODEL}__effort-${REVIEW_EFFORT}` : REVIEW_MODEL);
 
 /** 마크다운 파일에서 "## 제목" 절들을 뽑는다 (다음 같은 수준 제목 전까지) */
 export function markdownSections(file: string, headings: string[]) {

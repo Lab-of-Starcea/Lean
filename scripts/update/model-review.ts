@@ -11,7 +11,7 @@ import { extractJson } from "../../src/modules/extract/lean-v1.ts";
 import { buildLeanUpdatePrompt } from "../../src/modules/update/lean.ts";
 import type { ExpectedDecision } from "../../src/modules/update/types.ts";
 import { concurrencyOf } from "../core/llm.ts";
-import { REVIEW_MODEL, markdownSections, reviewDir, reviewerSystem } from "../core/model-review.ts";
+import { REVIEW_EFFORT, REVIEW_MODEL, markdownSections, reviewDir, reviewerSystem } from "../core/model-review.ts";
 import { ROOT, callClaude, loadGoldenUpdateDir, pool, selectCases } from "./common.ts";
 
 const { values: args } = parseArgs({ options: { cases: { type: "string" }, concurrency: { type: "string", default: "auto" } } });
@@ -38,7 +38,7 @@ let failed = 0;
 await pool(todo, concurrencyOf(args.concurrency), async (g) => {
   const { user } = buildLeanUpdatePrompt(g.input, "");
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await callClaude({ model: REVIEW_MODEL, system: SYSTEM, user: user.replace(/새 기억마다 결정을 JSON으로 내라\.$/, "최종 정답을 JSON으로 내라."), maxTokens: 16000, thinking: true });
+    const r = await callClaude({ model: REVIEW_MODEL, effort: REVIEW_EFFORT, system: SYSTEM, user: user.replace(/새 기억마다 결정을 JSON으로 내라\.$/, "최종 정답을 JSON으로 내라."), maxTokens: 16000, thinking: true });
     const parsed = extractJson(r.text) as { expected?: ExpectedDecision[]; notes?: string } | undefined;
     if (parsed && Array.isArray(parsed.expected)) {
       writeFileSync(path.join(dir, `${g.id}.json`), JSON.stringify({ id: g.id, model: REVIEW_MODEL, expected: parsed.expected, notes: parsed.notes ?? "" }, null, 2) + "\n");
