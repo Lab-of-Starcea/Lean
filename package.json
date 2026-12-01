@@ -47,7 +47,8 @@
     "judge:e2e": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/e2e/judge.ts",
     "attribute:e2e": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/e2e/attribute.ts",
     "score:e2e": "node --disable-warning=ExperimentalWarning scripts/e2e/score.ts",
-    "model-review:e2e": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/e2e/model-review.ts"
+    "model-review:e2e": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/e2e/model-review.ts",
+    "policy:e2e": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/e2e/policy.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

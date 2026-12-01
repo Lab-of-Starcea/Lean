@@ -4,7 +4,7 @@ import { extractJson, formatKst } from "../modules/extract/lean-v1.ts";
 import type { MemorySubject } from "../modules/extract/types.ts";
 import { subjectLabel } from "../modules/update/lean.ts";
 import { formatRecent } from "./history.ts";
-import { VERDICTS, type E2ECase, type E2EExpected, type Fact, type StaleFact, type Verdict } from "./types.ts";
+import { VERDICTS, type E2ECase, type E2EExpected, type Fact, type PolicyCall, type StaleFact, type Verdict } from "./types.ts";
 
 const oneLine = (s: string) => s.replace(/\r?\n/g, " ⏎ ");
 export const namesOf = (c: E2ECase) => new Map(c.point.people.map((p) => [p.userKey, p.name]));
@@ -192,4 +192,37 @@ export function parseAttribution(text: string, factIds: Set<string>): AttributeP
     out.set(id, { now: Array.isArray(f.now) ? f.now.map(String) : [], past: Array.isArray(f.past) ? f.past.map(String) : [] });
   }
   return out.size === factIds.size ? out : null;
+}
+
+// ---- Extract 결정으로 본 저장 대상 여부 (policy:e2e) ----
+
+export function policySystem(extractLabeling: string) {
+  return `너는 Lean Extract(기억 추출) 기준의 심판이다. 아래는 사용자가 확정한 "무엇을 기억할지" 기준 전문이다.
+평가 골든셋의 정답 사실마다, 이 기준을 따르는 기억 추출기가 그 사실을 저장해야 하는지 정한다.
+- store: 기준상 저장 대상이다
+- excluded: 기준의 결정이 저장하지 말라고 하거나 다른 모듈 몫이라고 한다. 결정 번호를 decision에 적는다 (예: "15")
+- borderline: 기준만으로는 갈린다
+사실의 근거 메시지는 히스토리에서 직접 확인한다. 기준에 없는 새 규칙을 만들지 않는다.
+
+# Lean Extract 라벨링 기준
+
+${extractLabeling}
+
+## 출력
+
+JSON만 낸다. 받은 사실 id 모두에 대해 하나씩.
+{"facts": [{"id": "f1", "verdict": "store" | "excluded" | "borderline", "decision": "15", "why": "한 문장"}]}`;
+}
+
+export function parsePolicy(text: string, ids: Set<string>): Map<string, PolicyCall> | null {
+  const p = extractJson(text) as { facts?: unknown } | undefined;
+  if (!p || !Array.isArray(p.facts)) return null;
+  const out = new Map<string, PolicyCall>();
+  for (const f of p.facts as Array<Record<string, unknown>>) {
+    const id = String(f?.id ?? "");
+    const verdict = String(f?.verdict ?? "");
+    if (!ids.has(id) || (verdict !== "store" && verdict !== "excluded" && verdict !== "borderline")) continue;
+    out.set(id, { verdict, ...(f.decision ? { decision: String(f.decision) } : {}), why: String(f.why ?? "") });
+  }
+  return out.size === ids.size ? out : null;
 }

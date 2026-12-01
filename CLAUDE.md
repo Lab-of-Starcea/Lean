@@ -94,7 +94,8 @@ pnpm run:e2e --store lean --recall lean-v2 --cases dev     # 저장소 lean|eric
 pnpm judge:e2e <runId> [<runId> ...]                       # 꺼낸 기억 판정 (여러 실행을 모아서)
 pnpm model-review:e2e --stage verdicts                     # 옛 정보, 틀림 판정 검토
 pnpm attribute:e2e --store lean --cases dev                # 놓친 필수의 단계별 원인
-pnpm score:e2e <runId> [<runId> ...] --cases dev
+pnpm policy:e2e                                            # 정답 사실마다 Extract 결정상 저장 대상인지 (채점에서 제외 반영)
+pnpm score:e2e <runId> [<runId> ...] --cases dev           # --no-policy면 라벨러 정답 그대로
 ```
 
 ## 모듈 로드맵과 현황
@@ -140,6 +141,8 @@ pnpm score:e2e <runId> [<runId> ...] --cases dev
    - 정답은 기억 id가 아니라 사실 문장(필수, 허용, 옛 사실). 라벨러는 저장소를 보지 않고 원본 대화만 본다
    - 옛 정보나 사실과 다른 기억을 꺼내면 "틀린 기억"으로 따로 세고 누출 다음으로 나쁜 오류로 본다(2026-12-01 사용자 결정)
    - 놓친 필수는 추출, 갱신, 검색 중 어디서 잃었는지 나눈다
+   - 골든셋 100개(dev 42 consensus, holdout 58 model-review), 필수 있는 시점 57개
+   - 첫 측정(Extract 결정 반영 전): dev Lean 14.6%, Erica 34.1%, Erica 저장소 + lean-v2 48.8%. Lean 추출 누락 34개 중 21개는 Extract 결정이 저장하지 않기로 한 사실(결정 15, 1 등)이어서, 평가 정답도 Extract 결정을 따르기로 했다(2026-12-01 사용자 결정, LABELING.md 결정 2)
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성
 

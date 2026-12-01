@@ -40,9 +40,16 @@ export type E2ECase = {
     modelReview?: { model: string; before: E2EExpected; changed: boolean; requiredChanged: boolean; notes: string; reviewedAt: string };
     review?: { before: E2EExpected; changed: boolean; reviewedAt: string };
   };
+  /**
+   * Lean Extract 결정(src/modules/extract/LABELING.md)으로 본 사실별 저장 대상 여부 (policy:e2e, LABELING.md 결정 2).
+   * excluded인 필수 사실은 점수에서 빼고, 그런 사실을 저장하거나 꺼낸 횟수를 따로 센다.
+   */
+  policy?: { model: string; facts: Record<string, PolicyCall> };
   notes?: string;
   labeledBy: "draft" | "consensus" | "model-review" | "human";
 };
+
+export type PolicyCall = { verdict: "store" | "excluded" | "borderline"; decision?: string; why: string };
 
 export const VERDICTS = ["required", "allowed", "stale", "false", "irrelevant"] as const;
 export type Verdict = (typeof VERDICTS)[number];

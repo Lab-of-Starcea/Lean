@@ -113,3 +113,20 @@ test("감사: 옛 사실이 지금 기억에 남아 있으면 센다", () => {
   assert.equal(a.missed.f1, "extract");
   assert.deepEqual(a.staleActive, ["s1"]);
 });
+
+test("Extract 결정상 저장하지 않는 필수 사실은 점수에서 빼고 따로 센다", () => {
+  const c: E2ECase = { ...golden(["f1", "f2"]), policy: { model: "m", facts: { f1: { verdict: "excluded", decision: "15", why: "" }, f2: { verdict: "store", why: "" } } } };
+  const verdict = (content: string, facts: string[]) => ({ key: memoryKey(u1, content), subject: u1, content, verdict: "required" as const, facts, why: "", model: "m" });
+  const vs: CaseVerdicts = { caseId: c.id, verdicts: Object.fromEntries([verdict("결석 이유", ["f1"])].map((v) => [v.key, v])) };
+  const out: E2ECaseOutput = { caseId: c.id, visibleCount: 3, recalled: [{ id: "r1", gid: "g1", subject: u1, content: "결석 이유", visible: true }] };
+  const audit: StoreAudit = { caseId: c.id, store: "s", model: "m", facts: { f1: { now: ["v1"], past: [] }, f2: { now: [], past: [] } }, memories: {} };
+  const s = scoreCase(c, out, vs, attributionOf(c, audit), audit);
+  assert.equal(s.required, 1);
+  assert.deepEqual(s.missed, ["f2"]);
+  assert.equal(s.recalled, 0);
+  assert.equal(s.policyRecalled, 1);
+  assert.equal(s.policyStored, 1);
+  const off = scoreCase(c, out, vs, undefined, audit, false);
+  assert.equal(off.required, 2);
+  assert.deepEqual(off.hit, ["f1"]);
+});

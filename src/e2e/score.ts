@@ -45,17 +45,35 @@ export type CaseScore = {
   unjudged: number;
   stages?: Record<string, Stage>;
   staleActive?: number;
+  /** Extract 결정상 저장하지 않는 필수 사실 수 (점수에서 뺐다) */
+  policyExcluded: number;
+  /** 그런 사실만 담은 기억을 꺼낸 수 (precision에서 뺐다) */
+  policyRecalled: number;
+  /** 그런 사실이 저장소에 active로 있던 수 */
+  policyStored?: number;
   latencyMs?: number;
   tokens?: { input: number; output: number };
 };
 
-export function scoreCase(c: E2ECase, out: E2ECaseOutput | undefined, verdicts: CaseVerdicts | undefined, attribution?: CaseAttribution): CaseScore {
-  const requiredIds = c.expected.required.map((f) => f.id);
-  const base = { caseId: c.id, empty: requiredIds.length === 0, required: requiredIds.length };
+/** policy가 켜져 있으면 Extract 결정상 저장하지 않는 사실 id (LABELING.md 결정 2) */
+export function excludedFacts(c: E2ECase, usePolicy = true) {
+  if (!usePolicy || !c.policy) return new Set<string>();
+  return new Set(Object.entries(c.policy.facts).flatMap(([id, p]) => (p.verdict === "excluded" ? [id] : [])));
+}
+
+export function scoreCase(c: E2ECase, out: E2ECaseOutput | undefined, verdicts: CaseVerdicts | undefined, attribution?: CaseAttribution, audit?: StoreAudit, usePolicy = true): CaseScore {
+  const excluded = excludedFacts(c, usePolicy);
+  const requiredIds = c.expected.required.map((f) => f.id).filter((id) => !excluded.has(id));
+  const policyExcluded = c.expected.required.length - requiredIds.length;
+  const policyStored = audit ? [...excluded].filter((id) => (audit.facts[id]?.now.length ?? 0) > 0).length : undefined;
+  const base = { caseId: c.id, empty: requiredIds.length === 0, required: requiredIds.length, policyExcluded, policyStored };
   if (!out?.recalled) {
-    return { ...base, failed: true, hit: [], missed: requiredIds, recalled: 0, useful: 0, wrong: [], irrelevant: 0, leaks: 0, unjudged: 0, stages: attribution?.missed, staleActive: attribution?.staleActive.length };
+    return { ...base, failed: true, hit: [], missed: requiredIds, recalled: 0, useful: 0, wrong: [], irrelevant: 0, leaks: 0, unjudged: 0, policyRecalled: 0, stages: attribution?.missed, staleActive: attribution?.staleActive.length };
   }
-  const vs: Array<MemoryVerdict | undefined> = out.recalled.map((m) => verdicts?.verdicts[memoryKey(m.subject, m.content)]);
+  const all: Array<MemoryVerdict | undefined> = out.recalled.map((m) => verdicts?.verdicts[memoryKey(m.subject, m.content)]);
+  // 저장하지 않기로 한 사실만 담은 기억은 맞아도 틀려도 세지 않고 따로 센다
+  const onlyExcluded = (v: MemoryVerdict | undefined) => !!v && (v.verdict === "required" || v.verdict === "allowed") && v.facts.length > 0 && v.facts.every((f) => excluded.has(f));
+  const vs = all.filter((v) => !onlyExcluded(v));
   const covered = new Set<string>();
   for (const v of vs) if (v?.verdict === "required") for (const f of v.facts) covered.add(f);
   const hit = requiredIds.filter((id) => covered.has(id));
@@ -64,7 +82,8 @@ export function scoreCase(c: E2ECase, out: E2ECaseOutput | undefined, verdicts: 
     failed: false,
     hit,
     missed: requiredIds.filter((id) => !covered.has(id)),
-    recalled: out.recalled.length,
+    recalled: vs.length,
+    policyRecalled: all.length - vs.length,
     useful: vs.filter((v) => v?.verdict === "required" || v?.verdict === "allowed").length,
     wrong: vs.flatMap((v) => (v && (v.verdict === "stale" || v.verdict === "false") ? [{ verdict: v.verdict, content: v.content }] : [])),
     irrelevant: vs.filter((v) => v?.verdict === "irrelevant").length,
@@ -126,6 +145,9 @@ export function summarize(scores: CaseScore[]) {
     stages,
     attributed: scores.some((s) => s.stages),
     staleActive: sum((s) => s.staleActive ?? 0),
+    policyExcluded: sum((s) => s.policyExcluded),
+    policyRecalled: sum((s) => s.policyRecalled),
+    policyStored: sum((s) => s.policyStored ?? 0),
     latencyP50: percentile(lat, 50),
     latencyP95: percentile(lat, 95),
     tokensIn: sum((s) => s.tokens?.input ?? 0),
@@ -150,6 +172,7 @@ export function summaryTable(title: string, s: Summary) {
     `| 사생활 누출 | ${s.leaks} |`,
     s.attributed ? `| 놓친 필수의 원인 (추출, 갱신, 검색, 모름) | ${s.stages.extract}, ${s.stages.update}, ${s.stages.recall}, ${s.stages.unknown} |` : `| 놓친 필수의 원인 | attribute:e2e 전 |`,
     s.attributed ? `| 저장소에 남은 옛 사실 | ${s.staleActive} |` : "",
+    s.policyExcluded ? `| 저장하지 않기로 한 필수 사실 (점수에서 뺌, 저장소에 있음, 꺼냄) | ${s.policyExcluded}, ${s.attributed ? s.policyStored : "-"}, ${s.policyRecalled} |` : "",
     `| 실패 케이스, 판정 없는 기억 | ${s.failed}, ${s.unjudged} |`,
     `| 검색 지연 p50, p95 | ${s.latencyP50 ?? "-"}ms, ${s.latencyP95 ?? "-"}ms |`,
     `| 검색 토큰 (입력, 출력) | ${s.tokensIn}, ${s.tokensOut} |`,
