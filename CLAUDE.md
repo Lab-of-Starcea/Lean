@@ -48,7 +48,8 @@ docs/design/macos-native-ui.md    웹 도구 UI 기준 (macOS 네이티브 느�
 ```bash
 pnpm typecheck                    # tsc --noEmit
 pnpm test                         # node:test
-pnpm sample:extract               # 골든셋 초안 구간 샘플링 (seed 고정, 기존 파일 안 덮어씀)
+pnpm sample:extract               # 골든셋 초안 구간 샘플링 (seed 고정, 기존 파일 안 덮어씀, --append N으로 새 구간 덧붙이기)
+pnpm draft:extract                # 새 구간 정답 초안 (claude, LABELING.md 전문)
 pnpm validate:extract             # 골든셋 형식 검증 + 검토 진행률
 pnpm review:extract               # 검토용 마크다운 생성 (data/golden/extract-review.md)
 pnpm review-app:extract           # 골든셋 웹 검토 앱 (http://localhost:4173, localhost 전용)
@@ -105,7 +106,7 @@ pnpm score:e2e <runId> [<runId> ...] --cases dev           # --no-policy면 라�
 
 1. **Lean Extract — 기억 추출** (`src/modules/extract/`) ← 진행 중
    - 1a 대화 → 기억 후보 / 1b 기존 기억과 비교·갱신 / 1c 요약 — 셋을 분리해서 각각 측정
-   - 완료: 1a 스펙, 구간 분할(`windows.ts`), 라벨링 결정 20개
+   - 완료: 1a 스펙, 구간 분할(`windows.ts`), 라벨링 결정 25개
    - 2026-11-28 app.db 유실 → 골든셋·기준선 결과도 사라짐. 대화 출처를 SSTT로 바꿔 골든셋을 다시 뽑는다(결정 8·9).
    - SSTT 골든셋 40개 재샘플링·라벨 초안 완료(2026-11-28, 기대 기억 46 · 빈 구간 13 · 함정 190, 연락처·멘션 마스킹)
    - 채점기: `score.ts`·`judge.ts`·`evaluate.ts` (실행 결과 형식과 채점 정의는 SPEC.md). 판정기 정확도 검증은 남음
@@ -114,7 +115,9 @@ pnpm score:e2e <runId> [<runId> ...] --cases dev           # --no-policy면 라�
    - 첫 채점(2026-11-28, `prompts/README.md`): Erica recall 51% · precision 60%, lean-v1 recall 73% · precision 56% · 3인칭 0%
    - 골든셋 97개로 확장(dev 36 + holdout 61, 모두 human). 자동 개선 루프(`prompts/AUTO-LOOP.md`)로 lean-v2~v6, **lean-v4 채택**
    - 최종(holdout 61, 2026-11-28): lean-v4 recall 56.7% · precision 74.1% · F1 64.2% · 함정 12 vs Erica 55.2% · 61.9% · 58.4% · 34. SPEC 첫 목표 달성(recall 차이는 1개라 사실상 동률)
-   - 남음: recall 회복(다음 측정엔 새 holdout 필요), 판정기 정확도 검증, 1b·1c
+   - recall 회복(2026-12-01, `prompts/README.md`): 라벨링 결정 21~25, lean-v8~v10, **lean-v10 채택**. 새 holdout 40개(me-105~144, human): lean-v10 recall 62.5% · precision 83.7% · F1 71.6% vs lean-v4 44.6% · 80.6% · 57.5% vs Erica 39.3% · 56.4% · 46.3% (claude-cli 실행·판정)
+   - 끝에서 끝까지 holdout: lean-v10 저장소로 Lean 흐름 F1 48.0% → 56.3%(Erica 55.7%, precision 95 vs 66). 남은 누락은 모두 추출 단계
+   - 남음: 관계·감정, 사용자 말투·밈, 지나가듯 말한 취향 누락, 판정기 정확도 검증, 1c
 1b. **Lean Update — 기억 갱신** (`src/modules/update/`) ← 첫 목표 달성 (2026-11-28 시작, 11-29 holdout)
    - 새 기억마다 add / reinforce / revise / forget / skip. 결정 8개 확정(LABELING.md)
    - Erica는 갱신 판단이 없었다(글자 같을 때만 강화, 나머지 추가). 기준선 `erica-baseline.ts`
