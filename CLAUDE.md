@@ -30,6 +30,7 @@ AI 캐릭터 제품(이전 구현: Erica / 캐릭터 "서리")의 핵심 로직�
 src/core/snapshot.ts              스냅샷 경로 + (유실된) app.db 읽기
 src/core/sstt.ts                  SSTT 스냅샷 읽기 (턴 → ChatMessage, 서리 대화방 필터, 고정 가명)
 src/modules/<모듈>/SPEC.md        모듈 스펙 (입출력 계약, 측정 항목)
+src/e2e/                          세 모듈을 이어 붙인 끝에서 끝까지 평가 (SPEC.md, LABELING.md)
 src/modules/<모듈>/LABELING.md    골든셋 라벨링 기준과 확정된 결정 사항
 src/modules/<모듈>/*.ts           구현과 테스트 (*.test.ts, node:test)
 scripts/<모듈>/*.ts               샘플링, 검증, 검토 도구 (검토 앱 System 1은 Extract와 Update 탭을 함께 띄운다)
@@ -80,6 +81,20 @@ pnpm review-queue:recall          # holdout 검토 대상 고정 (갈림, 경계
 pnpm review-app:recall            # 검토 앱 System 1, http://localhost:4173/recall
 pnpm stress:recall                # 큰 저장소 시험 (보이는 기억 60~150개). 이후 RECALL_SET=stress 를 붙여 label/run/score
 pnpm run:recall --system lean-v1 --prefilter 30 --cases dev   # 임베딩으로 30개 먼저 거르기
+
+# 끝에서 끝까지 (src/e2e/SPEC.md)
+pnpm extract-all:e2e              # Erica 추출을 서리 대화방 전체 구간에 (ERICA_DIR, .env)
+pnpm store:recall --update-prompt erica --extract-run erica-compact__claude-sonnet-5-5   # Erica 저장소 (LLM 없음)
+pnpm pool:e2e                     # 후보 시점 220개 → data/golden/e2e-pool/
+pnpm label:e2e --stage a --pool   # 라벨러 A (정답은 사실 문장)
+pnpm select:e2e                   # 필수 있음 70 + 빈 시점 30, dev 40 / holdout 60 (대화방 단위)
+pnpm label:e2e --stage b          # 라벨러 B, 이어서 --stage judge
+pnpm model-review:e2e --stage labels --cases holdout
+pnpm run:e2e --store lean --recall lean-v2 --cases dev     # 저장소 lean|erica, 검색 lean-v2|erica
+pnpm judge:e2e <runId> [<runId> ...]                       # 꺼낸 기억 판정 (여러 실행을 모아서)
+pnpm model-review:e2e --stage verdicts                     # 옛 정보, 틀림 판정 검토
+pnpm attribute:e2e --store lean --cases dev                # 놓친 필수의 단계별 원인
+pnpm score:e2e <runId> [<runId> ...] --cases dev
 ```
 
 ## 모듈 로드맵과 현황
@@ -120,6 +135,11 @@ pnpm run:recall --system lean-v1 --prefilter 30 --cases dev   # 임베딩으로 
    - holdout2 55개(rc-084~138)를 새로 만들고 기존 holdout을 개선용에 합쳐 lean-v5~v7. 개선용에서는 v6이 가장 높았지만 holdout2에서 v2보다 낮아 v2 유지
    - holdout2 확정(55개, consensus + Mythos 5.2 검토 + 사람 확인 5개, 사람 수용 5/5): 큰 저장소 lean-v2 F1 96.1%, v6 92.0%, v1 89.9%, Erica 32.4%. 지금 규모 v1 97.6%, v2 95.1%, v6 95.1%, Erica 79.3%. 누출 0. **SPEC 첫 목표 달성**, 제품 버전 lean-v2
    - 남음: 지금 규모에서 v2가 v1보다 필수를 2개 더 놓침(29/32 vs 31/32), 지연과 비용 측정(제품 경로)
+2+. **끝에서 끝까지 평가** (`src/e2e/`) ← 진행 중 (2026-12-01 시작)
+   - Lean(lean-v4 추출, lean-v7 갱신, lean-v2 검색)과 Erica 전체 흐름(Erica 추출, 지문 갱신, 임베딩 검색)을 같은 시점에서 비교. 섞은 두 가지(Lean 저장소 + Erica 검색, Erica 저장소 + Lean 검색)도 잰다
+   - 정답은 기억 id가 아니라 사실 문장(필수, 허용, 옛 사실). 라벨러는 저장소를 보지 않고 원본 대화만 본다
+   - 옛 정보나 사실과 다른 기억을 꺼내면 "틀린 기억"으로 따로 세고 누출 다음으로 나쁜 오류로 본다(2026-12-01 사용자 결정)
+   - 놓친 필수는 추출, 갱신, 검색 중 어디서 잃었는지 나눈다
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성
 

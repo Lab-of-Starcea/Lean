@@ -2,6 +2,9 @@
 // 추출은 Lean Update가 만든 extract-all(lean-v4), 갱신은 Lean Update lean-v7 프롬프트.
 //
 //   pnpm store:recall [--update-prompt lean-v7] [--model claude-sonnet-5-5] [--concurrency auto] [--extract-run lean-v4__claude-sonnet-5-5]
+//   pnpm store:recall --update-prompt erica --extract-run erica-compact__claude-sonnet-5-5
+//     Erica 전체 흐름 재현 (끝에서 끝까지 평가, src/e2e/SPEC.md): Erica 추출 결과에 Erica 지문 갱신. LLM을 부르지 않고,
+//     같은 주인의 기억 전체와 비교한다(Lean Update처럼 60개로 자르지 않는다).
 //
 // 출력: data/runs/recall/store/<extractRun>__<prompt>/store.json, done.json, decisions/<chatId>/<구간>.json (git 제외)
 // 같은 주인을 건드리는 구간끼리만 시간 순으로 하나씩 처리하고, 나머지는 동시에 돈다. 중간에 멈춰도 이어서 돈다.
@@ -25,7 +28,8 @@ const { values: args } = parseArgs({
     "extract-run": { type: "string", default: "lean-v4__claude-sonnet-5-5" }
   }
 });
-const template = readFileSync(path.join(ROOT, "src/modules/update/prompts", `${args["update-prompt"]}.md`), "utf8");
+const isErica = args["update-prompt"] === "erica";
+const template = isErica ? "" : readFileSync(path.join(ROOT, "src/modules/update/prompts", `${args["update-prompt"]}.md`), "utf8");
 const outDir = path.join(STORE_DIR, `${args["extract-run"]}__${args["update-prompt"]}`);
 const storeFile = path.join(outDir, "store.json");
 const doneFile = path.join(outDir, "done.json");
@@ -49,6 +53,10 @@ const persist = () => {
 };
 
 async function decide(w: (typeof todo)[number]) {
+  if (isErica) {
+    const prep = prepareWindow(store, w, people, SSTT_BOT_NAME, Infinity);
+    return { prep, decisions: ericaUpdate(prep.input).decisions, raw: "", fallback: false };
+  }
   const prep = prepareWindow(store, w, people, SSTT_BOT_NAME);
   const { system, user } = buildLeanUpdatePrompt(prep.input, template);
   let decisions: UpdateDecision[] | null = null;
@@ -95,7 +103,7 @@ const jobs = todo.map((w) => {
       done.add(keyOf(w));
       const file = path.join(outDir, "decisions", w.chatId, `${String(w.index).padStart(3, "0")}.json`);
       mkdirSync(path.dirname(file), { recursive: true });
-      writeFileSync(file, JSON.stringify({ chatId: w.chatId, index: w.index, at: windowEnd(w), fallback, backend: llmBackend(), localToGid: Object.fromEntries(prep.localToGid), decisions, raw }, null, 2));
+      writeFileSync(file, JSON.stringify({ chatId: w.chatId, index: w.index, at: windowEnd(w), fallback, backend: isErica ? "erica-fingerprint" : llmBackend(), localToGid: Object.fromEntries(prep.localToGid), decisions, raw }, null, 2));
       if (fallback) fallbacks++;
       await persist();
       if (++finished % 10 === 0) console.log(`  ${finished}/${todo.length} (저장소 ${store.length}개, fallback ${fallbacks})`);

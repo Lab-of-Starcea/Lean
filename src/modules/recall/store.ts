@@ -39,13 +39,16 @@ export const MAX_UPDATE_EXISTING = 60;
 
 export type PreparedWindow = { input: UpdateInput; localToGid: Map<string, string> };
 
-/** Lean Update 입력 만들기. 기존 기억은 이번 새 기억과 주인이 같은 active 기억 중 최근 갱신된 순으로 최대 60개 */
-export function prepareWindow(store: StoreMemory[], w: WindowRecord, people: Person[], bot: string): PreparedWindow {
+/**
+ * Lean Update 입력 만들기. 기존 기억은 이번 새 기억과 주인이 같은 active 기억 중 최근 갱신된 순으로 최대 maxExisting개.
+ * Erica 지문 갱신은 같은 주인의 기억 전체와 비교했으므로 Infinity를 넘긴다 (끝에서 끝까지 평가, src/e2e/SPEC.md).
+ */
+export function prepareWindow(store: StoreMemory[], w: WindowRecord, people: Person[], bot: string, maxExisting = MAX_UPDATE_EXISTING): PreparedWindow {
   const incoming = toIncoming(w.output);
   const relevant = store
     .filter((m) => current(m).status === "active" && incoming.some((n) => sameOwner(m, n.subject, w.chatId)))
     .sort((a, b) => current(b).updatedAt.localeCompare(current(a).updatedAt))
-    .slice(0, MAX_UPDATE_EXISTING)
+    .slice(0, maxExisting)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.gid.localeCompare(b.gid));
   const localToGid = new Map<string, string>();
   const existing: StoredMemory[] = relevant.map((m, i) => {
