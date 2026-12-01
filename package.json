@@ -8,6 +8,7 @@
   "scripts": {
     "typecheck": "tsc",
     "test": "node --test --disable-warning=ExperimentalWarning 'src/**/*.test.ts'",
+    "view": "node --disable-warning=ExperimentalWarning scripts/view/server.ts",
     "sample:extract": "node --disable-warning=ExperimentalWarning scripts/extract/sample-windows.ts",
     "validate:extract": "node --disable-warning=ExperimentalWarning scripts/extract/validate-golden.ts",
     "review:extract": "node --disable-warning=ExperimentalWarning scripts/extract/review-sheet.ts",

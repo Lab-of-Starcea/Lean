@@ -120,5 +120,6 @@ HIG는 시스템 색을 하드코딩하지 말라고 한다(OS마다 바뀜). �
 | 번호 | 도구 |
 |---|---|
 | System 1 | Lean Extract 골든셋 검토 앱 (`scripts/extract/review-app.html`) |
+| System 2 | Lean View, SSTT 대화 보기 (`scripts/view/view.html`, `pnpm view`) |
 
 새 도구를 만들면 다음 번호를 쓰고 이 표에 한 줄 추가한다.
