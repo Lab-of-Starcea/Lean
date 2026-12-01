@@ -9,6 +9,7 @@
     "typecheck": "tsc",
     "test": "node --test --disable-warning=ExperimentalWarning 'src/**/*.test.ts'",
     "sample:extract": "node --disable-warning=ExperimentalWarning scripts/extract/sample-windows.ts",
+    "draft:extract": "node --env-file=.env --disable-warning=ExperimentalWarning scripts/extract/draft-labels.ts",
     "validate:extract": "node --disable-warning=ExperimentalWarning scripts/extract/validate-golden.ts",
     "review:extract": "node --disable-warning=ExperimentalWarning scripts/extract/review-sheet.ts",
     "review-app:extract": "node --disable-warning=ExperimentalWarning scripts/extract/review-server.ts",
