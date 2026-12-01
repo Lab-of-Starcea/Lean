@@ -1,6 +1,8 @@
 // 골든셋 후보 시점을 뽑는다. SPEC.md "골든셋" 1.
 //
 //   pnpm pool:e2e [--count 220] [--seed 20261201] [--per-window 2] [--per-chat 10] [--min-history 2] [--context 12]
+//   E2E_POOL_DIR=data/golden/e2e-pool-2 pnpm pool:e2e --seed 20261202 --exclude-existing
+//     holdout 늘리기용 두 번째 후보: 첫 후보(data/golden/e2e-pool)와 골든셋의 시점, dev 대화방은 뺀다
 //
 // 구간마다 사용자 메시지를 per-window개까지 무작위로 고르고, 지금 말한 사람의 히스토리 구간이 min-history개 이상이면 후보.
 // 저장소를 보지 않으므로 Lean과 Erica 어느 쪽에도 치우치지 않는다. Recall 골든셋 시점은 뺀다.
@@ -13,7 +15,7 @@ import { historyWindows } from "../../src/e2e/history.ts";
 import type { E2ECase } from "../../src/e2e/types.ts";
 import { seededRandom, shuffle } from "../../src/modules/extract/windows.ts";
 import { loadCases as loadRecallCases } from "../recall/common.ts";
-import { POOL_DIR, ROOT, collectPeople, historyFor, loadRawWindows, saveCase } from "./common.ts";
+import { GOLDEN_DIR, POOL_DIR, ROOT, SPLIT_FILE, collectPeople, historyFor, loadCases, loadRawWindows, loadSplit, saveCase } from "./common.ts";
 
 const { values: args } = parseArgs({
   options: {
@@ -22,7 +24,8 @@ const { values: args } = parseArgs({
     "per-window": { type: "string", default: "2" },
     "per-chat": { type: "string", default: "10" },
     "min-history": { type: "string", default: "2" },
-    context: { type: "string", default: "12" }
+    context: { type: "string", default: "12" },
+    "exclude-existing": { type: "boolean", default: false }
   }
 });
 if (existsSync(POOL_DIR)) throw new Error(`${POOL_DIR}가 이미 있습니다. 새로 뽑으려면 폴더를 옮기세요.`);
@@ -30,9 +33,18 @@ const windows = loadRawWindows();
 const people = collectPeople(windows);
 const rand = seededRandom(Number(args.seed));
 const excluded = new Set(loadRecallCases(path.join(ROOT, "data/golden/recall")).map((g) => g.source.messageId));
+const excludedChats = new Set<string>();
+if (args["exclude-existing"]) {
+  for (const c of [...loadCases(path.join(ROOT, "data/golden/e2e-pool")), ...loadCases(GOLDEN_DIR)]) excluded.add(c.source.messageId);
+  if (existsSync(SPLIT_FILE)) {
+    const dev = new Set(loadSplit().dev);
+    for (const c of loadCases(GOLDEN_DIR)) if (dev.has(c.id)) excludedChats.add(c.source.chatId);
+  }
+}
 
 const candidates: E2ECase[] = [];
 for (const w of windows) {
+  if (excludedChats.has(w.chatId)) continue;
   const positions = w.messages.map((m, i) => ({ m, i })).filter(({ m, i }) => m.role === "user" && m.userKey && i >= 3 && m.content.trim().length > 0 && !excluded.has(m.id));
   for (const { m: q, i } of shuffle(positions, rand).slice(0, Number(args["per-window"]))) {
     // 지금 말한 사람이 실제로 말한 히스토리 구간 수 (지금 방의 다른 사람 구간은 세지 않는다)
@@ -77,5 +89,5 @@ picked.forEach((c, i) => {
   saveCase(POOL_DIR, c);
 });
 sizes.sort((a, b) => a - b);
-console.log(`Recall 골든셋 시점 ${excluded.size}개는 뺐습니다.`);
+console.log(`시점 ${excluded.size}개(Recall 골든셋${args["exclude-existing"] ? ", 첫 후보와 골든셋" : ""}), dev 대화방 ${excludedChats.size}개는 뺐습니다.`);
 console.log(`후보 ${candidates.length}개 중 ${picked.length}개 (대화방 ${used.size}개). 히스토리 글자 수 중앙값 ${sizes[Math.floor(sizes.length / 2)] ?? 0}, 최대 ${sizes.at(-1) ?? 0}, 잘린 케이스 ${truncated}개`);

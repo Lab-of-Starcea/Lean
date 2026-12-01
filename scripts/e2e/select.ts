@@ -4,10 +4,13 @@
 //
 // 필수 있는 시점 중 옛 사실이 있는 시점(정보가 바뀐 사람)을 stale-max개까지 먼저 넣고, 나머지는 무작위로 채운다.
 // data/golden/e2e/e2e-NNN.json으로 옮기고 dev/holdout을 대화방 단위로 나눈다. 골든셋 폴더가 이미 있으면 멈춘다.
+//
+//   E2E_POOL_DIR=data/golden/e2e-pool-2 pnpm select:e2e --into holdout --count 40 --empty 10
+//     holdout 늘리기: 두 번째 후보에서 골라 기존 번호 뒤에 이어 붙이고 모두 holdout에 넣는다 (dev 대화방은 후보에서 이미 빠졌다)
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { seededRandom, shuffle } from "../../src/modules/extract/windows.ts";
-import { GOLDEN_DIR, POOL_DIR, SPLIT_FILE, loadCases, saveCase } from "./common.ts";
+import { GOLDEN_DIR, POOL_DIR, SPLIT_FILE, loadCases, loadSplit, saveCase } from "./common.ts";
 
 const { values: args } = parseArgs({
   options: {
@@ -15,10 +18,13 @@ const { values: args } = parseArgs({
     empty: { type: "string", default: "30" },
     "stale-max": { type: "string", default: "35" },
     dev: { type: "string", default: "40" },
-    seed: { type: "string", default: "20261201" }
+    seed: { type: "string", default: "20261201" },
+    into: { type: "string" }
   }
 });
-if (existsSync(GOLDEN_DIR)) throw new Error(`${GOLDEN_DIR}가 이미 있습니다.`);
+const into = args.into;
+if (into && into !== "holdout") throw new Error("--into holdout");
+if (!into && existsSync(GOLDEN_DIR)) throw new Error(`${GOLDEN_DIR}가 이미 있습니다.`);
 const rand = seededRandom(Number(args.seed));
 const labeled = shuffle(loadCases(POOL_DIR).filter((c) => c.labels?.a), rand);
 const count = Number(args.count);
@@ -33,6 +39,24 @@ const rest = shuffle([...withStale.slice(first.length), ...plain], rand);
 const nonEmptyPick = [...first, ...rest].slice(0, count - emptyPick.length);
 const picked = [...nonEmptyPick, ...emptyPick];
 if (picked.length < count) console.log(`후보가 모자랍니다: 필수 있음 ${withStale.length + plain.length} (옛 사실 ${withStale.length}), 빈 시점 ${empty.length}`);
+
+if (into) {
+  const split = loadSplit();
+  const devChats = new Set(loadCases().filter((c) => split.dev.includes(c.id)).map((c) => c.source.chatId));
+  const start = loadCases().reduce((m, c) => Math.max(m, Number(c.id.slice(4))), 0);
+  const ids: string[] = [];
+  [...picked]
+    .filter((c) => !devChats.has(c.source.chatId))
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .forEach((c, i) => {
+      const id = `e2e-${String(start + i + 1).padStart(3, "0")}`;
+      ids.push(id);
+      saveCase(GOLDEN_DIR, { ...c, id, notes: `후보 ${c.id} (holdout 늘리기)` });
+    });
+  writeFileSync(SPLIT_FILE, JSON.stringify({ ...split, holdout: [...split.holdout, ...ids] }, null, 2) + "\n");
+  console.log(`holdout에 ${ids.length}개 더함 (${ids[0]}~${ids.at(-1)}). 필수 있음 ${picked.filter(req).length}, 빈 시점 ${picked.filter((c) => !req(c)).length}`);
+  process.exit(0);
+}
 
 // 대화방 단위로 dev를 채운다.
 const byChat = new Map<string, typeof picked>();
