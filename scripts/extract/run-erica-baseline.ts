@@ -6,14 +6,13 @@
 // Erica 후처리용 안전 장치(개인정보 가림, 안전 분류기)는 Erica 저장소(ERICA_DIR, 기본 ~/Desktop/Erica)에서
 // 수정 없이 불러온다.
 import { backendMeta, complete, describeLlmError, isFatalLlmError, concurrencyOf } from "../core/llm.ts";
-import { register } from "node:module";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { loadGoldenDir } from "../../src/modules/extract/golden.ts";
 import { buildEricaPrompt, parseEricaOutput, type EricaFilters } from "../../src/modules/extract/erica-baseline.ts";
+import { loadEricaFilters } from "./erica-filters.ts";
 import type { ExtractOutput, GoldenCase } from "../../src/modules/extract/types.ts";
 
 // 실행 결과 형식은 채점기(score:extract)와 맞춘다.
@@ -45,18 +44,6 @@ const params = {
   ...backendMeta(model),
   temperature: "omitted (Erica: 0.2, 현재 API에서 거부됨)"
 };
-
-async function loadEricaFilters(): Promise<EricaFilters> {
-  const ericaDir = path.resolve(process.env.ERICA_DIR ?? path.join(os.homedir(), "Desktop/Erica"));
-  register(pathToFileURL(path.join(ROOT, "scripts/extract/erica-alias-hook.mjs")));
-  const pii = await import(pathToFileURL(path.join(ericaDir, "src/lib/mercury/pii.ts")).href);
-  const classifier = await import(pathToFileURL(path.join(ericaDir, "src/lib/mercury/classifier.ts")).href);
-  return {
-    redactMemoryPii: pii.redactMemoryPii,
-    // Erica one.ts inspectMemory와 같은 판정
-    isMemorySafe: (text) => classifier.classifySafety({ phase: "memory_pre", text }).memoryAction === "allow_store"
-  };
-}
 
 async function runCase(g: GoldenCase, filters: EricaFilters): Promise<{ out: CaseOutput; debug: CaseDebug }> {
   const { system, user } = buildEricaPrompt(g.input);

@@ -12,8 +12,9 @@ AI 캐릭터 제품(이전 구현: Erica / 캐릭터 "서리")의 핵심 로직�
 - 무엇을 기억할지, 캐릭터가 어떻게 행동할지는 **제품 결정**이다. 기준이 애매하면 임의로 정하지 말고 사용자에게 묻고, 정해진 것은 문서에 남긴다.
 - AI가 단 라벨은 `labeledBy: "draft"`다. 사람이 검토한 것만 `"human"`이며, 확정 점수는 `"human"` 케이스로만 낸다.
   - 예외 (2026-11-30 사용자 결정, Lean Recall부터): 두 모델 라벨러가 따로 달고 갈리면 판정 모델이 정한 라벨은 `"consensus"`다. 사람은 holdout에서 갈린 것, 경계·사생활이 걸린 것, 무작위 10개만 본다. 확정 점수는 `"consensus"`와 `"human"`으로 내고, 무작위 10개의 합의 라벨 정확도를 함께 적는다.
-  - 모델 검토 (2026-11-30 사용자 결정, Lean Recall과 Lean Update): 사람 대신 Mythos 5.2(`claude-mythos-5-2`, `claude -p`)가 holdout 전체를 검토한다(`pnpm model-review:recall`, `model-review:update`). 검토한 라벨은 `labeledBy: "model-review"`. 사람은 Mythos가 필수(Update는 결정)를 바꾼 케이스만 본다. 지난 사람 검토와의 일치율: Update 97.2%(178개 중 173), Recall 필수 판단 19개 중 18개. 확정 점수에 이 일치율을 함께 적는다.
-  - Lean Extract는 사람이 계속 직접 검토한다. Mythos가 초안을 고치면 사람 판단에서 멀어졌다(F1 약 98.8%에서 92.8%). 무엇을 기억할지는 제품 결정이기 때문이다.
+  - 모델 검토 (2026-11-30 사용자 결정, Lean Recall과 Lean Update, 끝에서 끝까지 평가): 사람 대신 모델 검토자가 holdout 전체를 검토한다(`pnpm model-review:recall`, `model-review:update`, `model-review:e2e`). 검토한 라벨은 `labeledBy: "model-review"`. 사람은 검토자가 필수(Update는 결정)를 바꾼 케이스만 본다. 확정 점수에 검토자의 일치율을 함께 적는다.
+  - 검토자는 **Opus 5.5 추론 high**(`claude-opus-5-5`, `claude -p --effort high`, 2026-12-01 사용자 결정, Mythos 5.2에서 바꿈). 지난 사람 검토와의 일치율: Update 98.3%(178개 중 175, Mythos 97.2%), Recall 필수 판단 19/19, 라벨 전체 19/19(Mythos 18/19, 14/19). 2026-12-01 전의 model-review 라벨은 Mythos가 검토했다.
+  - Lean Extract는 사람이 계속 직접 검토한다. 모델이 초안을 고치면 사람 판단에서 멀어졌다(F1 약 98.8%에서 Mythos 92.8%, Opus high 90.1%). 무엇을 기억할지는 제품 결정이기 때문이다.
 
 ## 데이터 규칙 (중요)
 
@@ -30,6 +31,7 @@ AI 캐릭터 제품(이전 구현: Erica / 캐릭터 "서리")의 핵심 로직�
 src/core/snapshot.ts              스냅샷 경로 + (유실된) app.db 읽기
 src/core/sstt.ts                  SSTT 스냅샷 읽기 (턴 → ChatMessage, 서리 대화방 필터, 고정 가명)
 src/modules/<모듈>/SPEC.md        모듈 스펙 (입출력 계약, 측정 항목)
+src/e2e/                          세 모듈을 이어 붙인 끝에서 끝까지 평가 (SPEC.md, LABELING.md)
 src/modules/<모듈>/LABELING.md    골든셋 라벨링 기준과 확정된 결정 사항
 src/modules/<모듈>/*.ts           구현과 테스트 (*.test.ts, node:test)
 scripts/<모듈>/*.ts               샘플링, 검증, 검토 도구 (검토 앱 System 1은 Extract와 Update 탭을 함께 띄운다)
@@ -80,6 +82,21 @@ pnpm review-queue:recall          # holdout 검토 대상 고정 (갈림, 경계
 pnpm review-app:recall            # 검토 앱 System 1, http://localhost:4173/recall
 pnpm stress:recall                # 큰 저장소 시험 (보이는 기억 60~150개). 이후 RECALL_SET=stress 를 붙여 label/run/score
 pnpm run:recall --system lean-v1 --prefilter 30 --cases dev   # 임베딩으로 30개 먼저 거르기
+
+# 끝에서 끝까지 (src/e2e/SPEC.md)
+pnpm extract-all:e2e              # Erica 추출을 서리 대화방 전체 구간에 (ERICA_DIR, .env)
+pnpm store:recall --update-prompt erica --extract-run erica-compact__claude-sonnet-5-5   # Erica 저장소 (LLM 없음)
+pnpm pool:e2e                     # 후보 시점 220개 → data/golden/e2e-pool/
+pnpm label:e2e --stage a --pool   # 라벨러 A (정답은 사실 문장)
+pnpm select:e2e                   # 필수 있음 70 + 빈 시점 30, dev 40 / holdout 60 (대화방 단위)
+pnpm label:e2e --stage b          # 라벨러 B, 이어서 --stage judge
+pnpm model-review:e2e --stage labels --cases holdout
+pnpm run:e2e --store lean --recall lean-v2 --cases dev     # 저장소 lean|erica, 검색 lean-v2|erica
+pnpm judge:e2e <runId> [<runId> ...]                       # 꺼낸 기억 판정 (여러 실행을 모아서)
+pnpm model-review:e2e --stage verdicts                     # 옛 정보, 틀림 판정 검토
+pnpm attribute:e2e --store lean --cases dev                # 놓친 필수의 단계별 원인
+pnpm policy:e2e                                            # 정답 사실마다 Extract 결정상 저장 대상인지 (채점에서 제외 반영)
+pnpm score:e2e <runId> [<runId> ...] --cases dev           # --no-policy면 라벨러 정답 그대로
 ```
 
 ## 모듈 로드맵과 현황
@@ -120,6 +137,13 @@ pnpm run:recall --system lean-v1 --prefilter 30 --cases dev   # 임베딩으로 
    - holdout2 55개(rc-084~138)를 새로 만들고 기존 holdout을 개선용에 합쳐 lean-v5~v7. 개선용에서는 v6이 가장 높았지만 holdout2에서 v2보다 낮아 v2 유지
    - holdout2 확정(55개, consensus + Mythos 5.2 검토 + 사람 확인 5개, 사람 수용 5/5): 큰 저장소 lean-v2 F1 96.1%, v6 92.0%, v1 89.9%, Erica 32.4%. 지금 규모 v1 97.6%, v2 95.1%, v6 95.1%, Erica 79.3%. 누출 0. **SPEC 첫 목표 달성**, 제품 버전 lean-v2
    - 남음: 지금 규모에서 v2가 v1보다 필수를 2개 더 놓침(29/32 vs 31/32), 지연과 비용 측정(제품 경로)
+2+. **끝에서 끝까지 평가** (`src/e2e/`) ← 진행 중 (2026-12-01 시작)
+   - Lean(lean-v4 추출, lean-v7 갱신, lean-v2 검색)과 Erica 전체 흐름(Erica 추출, 지문 갱신, 임베딩 검색)을 같은 시점에서 비교. 섞은 두 가지(Lean 저장소 + Erica 검색, Erica 저장소 + Lean 검색)도 잰다
+   - 정답은 기억 id가 아니라 사실 문장(필수, 허용, 옛 사실). 라벨러는 저장소를 보지 않고 원본 대화만 본다
+   - 옛 정보나 사실과 다른 기억을 꺼내면 "틀린 기억"으로 따로 세고 누출 다음으로 나쁜 오류로 본다(2026-12-01 사용자 결정)
+   - 놓친 필수는 추출, 갱신, 검색 중 어디서 잃었는지 나눈다
+   - 골든셋 100개(dev 42 consensus, holdout 58 model-review), 필수 있는 시점 57개
+   - 첫 측정(Extract 결정 반영 전): dev Lean 14.6%, Erica 34.1%, Erica 저장소 + lean-v2 48.8%. Lean 추출 누락 34개 중 21개는 Extract 결정이 저장하지 않기로 한 사실(결정 15, 1 등)이어서, 평가 정답도 Extract 결정을 따르기로 했다(2026-12-01 사용자 결정, LABELING.md 결정 2)
 3. 턴 분석 · 호감도 — Erica의 척도 불일치(±3 vs ±15), `boundary_category "none"→"rude"` 버그 수정 대상
 4. 프롬프트 조립 · 페르소나 일관성
 

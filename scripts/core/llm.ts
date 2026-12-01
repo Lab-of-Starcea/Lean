@@ -34,6 +34,8 @@ export type CompleteOptions = {
   maxTokens: number;
   /** true면 모델 기본(adaptive) thinking. false면 sonnet-5-5에서 thinking을 끈다(API 경로만). */
   thinking?: boolean;
+  /** 추론 강도. claude-cli 경로에서 --effort로 넘긴다 (low, medium, high, xhigh, max) */
+  effort?: string;
   /** API 경로에서만 쓰는 추가 설정 (예: output_config) */
   apiExtra?: Record<string, unknown>;
 };
@@ -98,6 +100,7 @@ function runCli(o: CompleteOptions): Promise<CompleteResult> {
     "--max-turns", "1",
     "--tools", "",
     "--strict-mcp-config",
+    ...(o.effort ? ["--effort", o.effort] : []),
     ...extra
   ];
   const cwd = mkdtempSync(path.join(tmpdir(), "lean-llm-"));

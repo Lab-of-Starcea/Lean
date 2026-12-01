@@ -33,7 +33,7 @@ export function selectCases(cases: GoldenUpdateCase[], spec?: string) {
 export type CallResult = { text: string; stopReason: string | null; usage: { input: number; output: number } };
 
 /** 모델 호출. 경로(API / claude -p)는 LLM_BACKEND로 고른다 (scripts/core/llm.ts). */
-export async function callClaude(opts: { model: string; system: string; user: string; maxTokens: number; thinking?: boolean }): Promise<CallResult> {
+export async function callClaude(opts: { model: string; system: string; user: string; maxTokens: number; thinking?: boolean; effort?: string }): Promise<CallResult> {
   const r = await complete(opts);
   return { text: r.text, stopReason: r.stopReason, usage: { input: r.usage.input + r.usage.cacheRead + r.usage.cacheCreation, output: r.usage.output } };
 }
